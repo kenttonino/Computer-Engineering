@@ -22,3 +22,6 @@ jobs:
 
       - name: Create Build Directory
         run: mkdir -p build
+
+      - name: Build src_computer_architecture Program
+        run: make build-computer-architecture
