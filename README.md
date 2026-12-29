@@ -20,6 +20,13 @@
 sudo apt install build-essential pkg-config libglfw3-dev libglew-dev mesa-utils
 ```
 
+> - Choose only which one do you want to run.
+
+```sh
+# Computer Architecture example animation.
+make computer-architecture show=instruction-cycle
+```
+
 <br />
 <br />
 <br />
