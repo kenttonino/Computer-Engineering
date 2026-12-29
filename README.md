@@ -3,3 +3,30 @@
 > - A Computer Engineering concepts animation using OpenGL and C.
 > - This is for learning purpose only.
 > - I struggle sometimes to understand complicated concepts, so I need to animate it to understand it further.
+> - These might include Computer Architecture, Logic Circuit, Microprocessor, Electronics, & Electric Circuits.
+
+<br />
+<br />
+<br />
+
+
+## Local Development
+
+> - Note I'm using Debian Linux on my machine.
+
+> - Install the following dependencies.
+
+```
+sudo apt install build-essential pkg-config libglfw3-dev libglew-dev mesa-utils
+```
+
+<br />
+<br />
+<br />
+
+
+
+## Learning Resources
+
+> - [OpenGL Docs](https://www.opengl.org/Documentation/Documentation.html)
+> - [Compiling GLFW](https://www.glfw.org/docs/latest/compile.html)
