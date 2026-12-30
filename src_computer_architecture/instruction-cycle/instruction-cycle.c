@@ -79,9 +79,7 @@ static void add_path(
   memcpy(path->point, points, points_count * sizeof *points);
   snprintf(path->label, sizeof path->label, "%s", label);
 }
-
-#define PATH(s, label, ...) add_path(s, label, \
-    (int)(sizeof((Point[]){__VA_ARGS__}) / sizeof(Point)), (Point[]){__VA_ARGS__})
+#define PATH(s, label, ...) add_path(s, label, (int)(sizeof((Point[]){__VA_ARGS__}) / sizeof(Point)), (Point[]){__VA_ARGS__})
 
 /* Build the micro-steps of the instruction at PC, using current state. */
 static void build_instruction(void) {
