@@ -14,8 +14,13 @@
 
 typedef struct {
     InstructionCyclePhase instruction_cycle_phase;
-    MachineStateEffect fx; int dst, val;
-    Path path[2]; int npath; char caption[96];
+    MachineStateEffect machine_state_effect;
+    int destination;
+    int value;
+
+    Path path[2];
+    int path_count;
+    char caption[96];
 } Step;
 
 typedef enum { OP_LOAD, OP_ADD, OP_ST, OP_OUT, OP_HLT } Op;
@@ -45,13 +50,13 @@ static float reg_y(int i)  { return 290.0f - i * 38.0f; }
 static Step *add_step(InstructionCyclePhase instruction_cycle_phase, MachineStateEffect fx, int dst, int val, const char *cap) {
     Step *s = &steps[nsteps++];
     memset(s, 0, sizeof *s);
-    s->instruction_cycle_phase = instruction_cycle_phase; s->fx = fx; s->dst = dst; s->val = val;
+    s->instruction_cycle_phase = instruction_cycle_phase; s->machine_state_effect = fx; s->destination = dst; s->value = val;
     snprintf(s->caption, sizeof s->caption, "%s", cap);
     return s;
 }
 
 static void add_path(Step *s, const char *label, int n, const Point *pts) {
-    Path *path = &s->path[s->npath++];
+    Path *path = &s->path[s->path_count++];
     path->count = n;
     memcpy(path->point, pts, n * sizeof *pts);
     snprintf(path->label, sizeof path->label, "%s", label);
@@ -128,12 +133,12 @@ static void reset(void) {
 
 static void commit(void) {
     Step *s = &steps[cur];
-    switch (s->fx) {
-    case SET_INSTRUCTION_REGISTER:  snprintf(ir, sizeof ir, "%s", prog[s->val].text); break;
+    switch (s->machine_state_effect) {
+    case SET_INSTRUCTION_REGISTER:  snprintf(ir, sizeof ir, "%s", prog[s->value].text); break;
     case INCREMENT_PROGRAM_COUNTER:  pc++; break;
-    case SET_REGISTER: reg[s->dst] = s->val; break;
-    case SET_MEMORY: mem[s->dst] = s->val; break;
-    case SET_OUTPUT: out_val = s->val; has_out = 1; break;
+    case SET_REGISTER: reg[s->destination] = s->value; break;
+    case SET_MEMORY: mem[s->destination] = s->value; break;
+    case SET_OUTPUT: out_val = s->value; has_out = 1; break;
     case HALT:    s->instruction_cycle_phase = HALTED; return;
     case NONE:    break;
     }
@@ -203,7 +208,7 @@ static Point along(const Path *path, float f) {
 static void display(void) {
     const Step *s = &steps[cur];
     InstructionCyclePhase instruction_cycle_phase = s->instruction_cycle_phase;
-    const Instr *in = &prog[s->fx == INCREMENT_PROGRAM_COUNTER || instruction_cycle_phase == FETCH ? pc : pc - 1];
+    const Instr *in = &prog[s->machine_state_effect == INCREMENT_PROGRAM_COUNTER || instruction_cycle_phase == FETCH ? pc : pc - 1];
     char buf[64];
     static const char *names[] = {"FETCH", "DECODE", "EXECUTE", "STORE"};
 
@@ -223,11 +228,11 @@ static void display(void) {
     box(130, 600, 270, 90, "Program Counter", instruction_cycle_phase == FETCH);
     box(130, 420, 270, 90, "Instruction Register", instruction_cycle_phase == FETCH || instruction_cycle_phase == DECODE);
     box(520, 420, 260, 90, "Control Unit", instruction_cycle_phase == DECODE);
-    box(130, 160, 270, 165, "Registers", instruction_cycle_phase == STORE && s->fx == SET_REGISTER);
+    box(130, 160, 270, 165, "Registers", instruction_cycle_phase == STORE && s->machine_state_effect == SET_REGISTER);
     box(620, 170, 240, 160, "ALU", instruction_cycle_phase == EXECUTE && in->op == OP_ADD);
     box(1150, 465, 370, 260, "Instruction Memory", instruction_cycle_phase == FETCH);
-    box(1150, 225, 370, 150, "Data Memory", s->fx == SET_MEMORY || (in->op == OP_LOAD && instruction_cycle_phase >= EXECUTE));
-    box(1150, 60, 370, 115, "Output Device (screen)", s->fx == SET_OUTPUT);
+    box(1150, 225, 370, 150, "Data Memory", s->machine_state_effect == SET_MEMORY || (in->op == OP_LOAD && instruction_cycle_phase >= EXECUTE));
+    box(1150, 60, 370, 115, "Output Device (screen)", s->machine_state_effect == SET_OUTPUT);
 
     glColor3f(1, 1, 1);
     snprintf(buf, sizeof buf, "%d", pc);
@@ -257,7 +262,7 @@ static void display(void) {
 
     /* data in flight */
     float f = t * t * (3 - 2 * t); /* smoothstep */
-    for (int i = 0; i < s->npath; i++) {
+    for (int i = 0; i < s->path_count; i++) {
         const Path *path = &s->path[i];
         glColor3f(0.2f, 0.5f, 0.7f);
         polyline(path->point, path->count);
