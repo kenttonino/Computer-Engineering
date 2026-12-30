@@ -83,56 +83,57 @@ static void add_path(
 
 /* Build the micro-steps of the instruction at PC, using current state. */
 static void build_instruction(void) {
-    const Instruction *in = &program[program_counter];
-    char l[24], l2[24];
+    const Instruction *instruction = &program[program_counter];
+    char packet_label_buffer[24];
+    char packet_label_buffer_v2[24];
     Step *s;
     steps_count = step_current_index = 0; step_progress = 0;
 
     s = add_step(FETCH, NONE, 0, 0, "PC sends the instruction address to Instruction Memory");
-    snprintf(l, sizeof l, "addr %d", program_counter);
-    PATH(s, l, {400,645}, {1150,645});
+    snprintf(packet_label_buffer, sizeof packet_label_buffer, "addr %d", program_counter);
+    PATH(s, packet_label_buffer, {400,645}, {1150,645});
 
     s = add_step(FETCH, SET_INSTRUCTION_REGISTER, 0, program_counter, "Instruction travels back into the Instruction Register");
-    PATH(s, in->text, {1150,instruction_memory_y(program_counter)}, {1070,instruction_memory_y(program_counter)}, {1070,560}, {265,560}, {265,510});
+    PATH(s, instruction->text, {1150,instruction_memory_y(program_counter)}, {1070,instruction_memory_y(program_counter)}, {1070,560}, {265,560}, {265,510});
 
     s = add_step(FETCH, INCREMENT_PROGRAM_COUNTER, 0, 0, "PC increments: it now points at the next instruction");
     PATH(s, "+1", {265,600}, {265,690});
 
     s = add_step(DECODE, NONE, 0, 0, "Control Unit decodes the opcode and operands");
-    PATH(s, in->text, {400,465}, {520,465});
+    PATH(s, instruction->text, {400,465}, {520,465});
 
-    switch (in->operation) {
+    switch (instruction->operation) {
     case OPERATION_LOAD:
         s = add_step(EXECUTE, NONE, 0, 0, "Address goes out to Data Memory");
-        snprintf(l, sizeof l, "read [%d]", in->b_operand);
-        PATH(s, l, {780,465}, {1070,465}, {1070,data_memory_y(in->b_operand)}, {1150,data_memory_y(in->b_operand)});
-        s = add_step(STORE, SET_REGISTER, in->a_operand, data_memory[in->b_operand], "Value is written into a register");
-        snprintf(l, sizeof l, "%d", data_memory[in->b_operand]);
-        PATH(s, l, {1150,data_memory_y(in->b_operand)}, {1070,data_memory_y(in->b_operand)}, {1070,130},
-             {460,130}, {460,register_y(in->a_operand)}, {400,register_y(in->a_operand)});
+        snprintf(packet_label_buffer, sizeof packet_label_buffer, "read [%d]", instruction->b_operand);
+        PATH(s, packet_label_buffer, {780,465}, {1070,465}, {1070,data_memory_y(instruction->b_operand)}, {1150,data_memory_y(instruction->b_operand)});
+        s = add_step(STORE, SET_REGISTER, instruction->a_operand, data_memory[instruction->b_operand], "Value is written into a register");
+        snprintf(packet_label_buffer, sizeof packet_label_buffer, "%d", data_memory[instruction->b_operand]);
+        PATH(s, packet_label_buffer, {1150,data_memory_y(instruction->b_operand)}, {1070,data_memory_y(instruction->b_operand)}, {1070,130},
+             {460,130}, {460,register_y(instruction->a_operand)}, {400,register_y(instruction->a_operand)});
         break;
     case OPERATION_ADD:
         s = add_step(EXECUTE, NONE, 0, 0, "Register operands feed the ALU");
-        snprintf(l, sizeof l, "%d", data_memory[in->b_operand]);
-        snprintf(l2, sizeof l2, "%d", data_memory[in->c_operand]);
-        PATH(s, l, {400,register_y(in->b_operand)}, {500,290}, {620,290});
-        PATH(s, l2, {400,register_y(in->c_operand)}, {500,210}, {620,210});
-        s = add_step(STORE, SET_REGISTER, in->a_operand, data_memory[in->b_operand] + registers[in->c_operand],
+        snprintf(packet_label_buffer, sizeof packet_label_buffer, "%d", data_memory[instruction->b_operand]);
+        snprintf(packet_label_buffer_v2, sizeof packet_label_buffer_v2, "%d", data_memory[instruction->c_operand]);
+        PATH(s, packet_label_buffer, {400,register_y(instruction->b_operand)}, {500,290}, {620,290});
+        PATH(s, packet_label_buffer_v2, {400,register_y(instruction->c_operand)}, {500,210}, {620,210});
+        s = add_step(STORE, SET_REGISTER, instruction->a_operand, data_memory[instruction->b_operand] + registers[instruction->c_operand],
                      "ALU result is written back to a register");
-        snprintf(l, sizeof l, "%d", registers[in->b_operand] + registers[in->c_operand]);
-        PATH(s, l, {860,250}, {920,250}, {920,130}, {460,130},
-             {460,register_y(in->a_operand)}, {400,register_y(in->a_operand)});
+        snprintf(packet_label_buffer, sizeof packet_label_buffer, "%d", registers[instruction->b_operand] + registers[instruction->c_operand]);
+        PATH(s, packet_label_buffer, {860,250}, {920,250}, {920,130}, {460,130},
+             {460,register_y(instruction->a_operand)}, {400,register_y(instruction->a_operand)});
         break;
     case OPERATION_STORE:
-        s = add_step(STORE, SET_MEMORY, in->b_operand, registers[in->a_operand], "Register value is stored into Data Memory");
-        snprintf(l, sizeof l, "%d", registers[in->a_operand]);
-        PATH(s, l, {400,register_y(in->a_operand)}, {460,register_y(in->a_operand)}, {460,370},
-             {1070,370}, {1070,data_memory_y(in->b_operand)}, {1150,data_memory_y(in->b_operand)});
+        s = add_step(STORE, SET_MEMORY, instruction->b_operand, registers[instruction->a_operand], "Register value is stored into Data Memory");
+        snprintf(packet_label_buffer, sizeof packet_label_buffer, "%d", registers[instruction->a_operand]);
+        PATH(s, packet_label_buffer, {400,register_y(instruction->a_operand)}, {460,register_y(instruction->a_operand)}, {460,370},
+             {1070,370}, {1070,data_memory_y(instruction->b_operand)}, {1150,data_memory_y(instruction->b_operand)});
         break;
     case OPERATION_OUTPUT:
-        s = add_step(STORE, SET_OUTPUT, 0, registers[in->a_operand], "Result is sent to an output device");
-        snprintf(l, sizeof l, "%d", registers[in->a_operand]);
-        PATH(s, l, {400,register_y(in->a_operand)}, {460,register_y(in->a_operand)}, {460,370},
+        s = add_step(STORE, SET_OUTPUT, 0, registers[instruction->a_operand], "Result is sent to an output device");
+        snprintf(packet_label_buffer, sizeof packet_label_buffer, "%d", registers[instruction->a_operand]);
+        PATH(s, packet_label_buffer, {400,register_y(instruction->a_operand)}, {460,register_y(instruction->a_operand)}, {460,370},
              {1070,370}, {1070,120}, {1150,120});
         break;
     case OPERATION_HALT:
