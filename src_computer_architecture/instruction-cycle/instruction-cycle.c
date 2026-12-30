@@ -1,6 +1,3 @@
-/* Fetch-decode-execute cycle, C99 + OpenGL (immediate mode) + GLFW.
- * gcc -std=c99 -O2 -Wall fetch_decode_execute.c -o fde -lglfw -lGL -lm
- */
 #include <GLFW/glfw3.h>
 #include <stb/stb_easy_font.h>
 #include <math.h>
