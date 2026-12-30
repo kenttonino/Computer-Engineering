@@ -11,14 +11,6 @@
 #define W 1600.0f
 #define H 900.0f
 
-typedef struct {
-  Operation operation;
-  int a_operand;
-  int b_operand;
-  int c_operand;
-  const char *text;
-} Instruction;
-
 static const Instruction prog[] = {
     {OPERATION_LOAD, 0, 0, 0, "LOAD  R0, [0]"},
     {OPERATION_LOAD, 1, 1, 0, "LOAD  R1, [1]"},

@@ -63,4 +63,13 @@ typedef enum {
   OPERATION_HALT
 } Operation;
 
+// Stores one instruction of the program, so the animation knows what to execute and show.
+typedef struct {
+  Operation operation;
+  int a_operand;
+  int b_operand;
+  int c_operand;
+  const char *text;
+} Instruction;
+
 #endif
