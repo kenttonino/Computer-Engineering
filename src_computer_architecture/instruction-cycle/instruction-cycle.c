@@ -11,10 +11,10 @@
 #define W 1600.0f
 #define H 900.0f
 
-typedef enum { NONE, SET_IR, INC_PC, SET_REG, SET_MEM, SET_OUT, HALT } Effect;
+
 typedef struct {
     InstructionCyclePhase instruction_cycle_phase;
-    Effect fx; int dst, val;
+    MachineStateEffect fx; int dst, val;
     Path path[2]; int npath; char caption[96];
 } Step;
 
@@ -42,7 +42,7 @@ static float dmem_y(int i) { return 348.0f - i * 33.0f; }
 static float reg_y(int i)  { return 290.0f - i * 38.0f; }
 
 /* ---------- program sequencing ---------- */
-static Step *add_step(InstructionCyclePhase instruction_cycle_phase, Effect fx, int dst, int val, const char *cap) {
+static Step *add_step(InstructionCyclePhase instruction_cycle_phase, MachineStateEffect fx, int dst, int val, const char *cap) {
     Step *s = &steps[nsteps++];
     memset(s, 0, sizeof *s);
     s->instruction_cycle_phase = instruction_cycle_phase; s->fx = fx; s->dst = dst; s->val = val;
@@ -70,10 +70,10 @@ static void build_instruction(void) {
     snprintf(l, sizeof l, "addr %d", pc);
     PATH(s, l, {400,645}, {1150,645});
 
-    s = add_step(FETCH, SET_IR, 0, pc, "Instruction travels back into the Instruction Register");
+    s = add_step(FETCH, SET_INSTRUCTION_REGISTER, 0, pc, "Instruction travels back into the Instruction Register");
     PATH(s, in->text, {1150,imem_y(pc)}, {1070,imem_y(pc)}, {1070,560}, {265,560}, {265,510});
 
-    s = add_step(FETCH, INC_PC, 0, 0, "PC increments: it now points at the next instruction");
+    s = add_step(FETCH, INCREMENT_PROGRAM_COUNTER, 0, 0, "PC increments: it now points at the next instruction");
     PATH(s, "+1", {265,600}, {265,690});
 
     s = add_step(DECODE, NONE, 0, 0, "Control Unit decodes the opcode and operands");
@@ -84,7 +84,7 @@ static void build_instruction(void) {
         s = add_step(EXECUTE, NONE, 0, 0, "Address goes out to Data Memory");
         snprintf(l, sizeof l, "read [%d]", in->b);
         PATH(s, l, {780,465}, {1070,465}, {1070,dmem_y(in->b)}, {1150,dmem_y(in->b)});
-        s = add_step(STORE, SET_REG, in->a, mem[in->b], "Value is written into a register");
+        s = add_step(STORE, SET_REGISTER, in->a, mem[in->b], "Value is written into a register");
         snprintf(l, sizeof l, "%d", mem[in->b]);
         PATH(s, l, {1150,dmem_y(in->b)}, {1070,dmem_y(in->b)}, {1070,130},
              {460,130}, {460,reg_y(in->a)}, {400,reg_y(in->a)});
@@ -95,20 +95,20 @@ static void build_instruction(void) {
         snprintf(l2, sizeof l2, "%d", reg[in->c]);
         PATH(s, l, {400,reg_y(in->b)}, {500,290}, {620,290});
         PATH(s, l2, {400,reg_y(in->c)}, {500,210}, {620,210});
-        s = add_step(STORE, SET_REG, in->a, reg[in->b] + reg[in->c],
+        s = add_step(STORE, SET_REGISTER, in->a, reg[in->b] + reg[in->c],
                      "ALU result is written back to a register");
         snprintf(l, sizeof l, "%d", reg[in->b] + reg[in->c]);
         PATH(s, l, {860,250}, {920,250}, {920,130}, {460,130},
              {460,reg_y(in->a)}, {400,reg_y(in->a)});
         break;
     case OP_ST:
-        s = add_step(STORE, SET_MEM, in->b, reg[in->a], "Register value is stored into Data Memory");
+        s = add_step(STORE, SET_MEMORY, in->b, reg[in->a], "Register value is stored into Data Memory");
         snprintf(l, sizeof l, "%d", reg[in->a]);
         PATH(s, l, {400,reg_y(in->a)}, {460,reg_y(in->a)}, {460,370},
              {1070,370}, {1070,dmem_y(in->b)}, {1150,dmem_y(in->b)});
         break;
     case OP_OUT:
-        s = add_step(STORE, SET_OUT, 0, reg[in->a], "Result is sent to an output device");
+        s = add_step(STORE, SET_OUTPUT, 0, reg[in->a], "Result is sent to an output device");
         snprintf(l, sizeof l, "%d", reg[in->a]);
         PATH(s, l, {400,reg_y(in->a)}, {460,reg_y(in->a)}, {460,370},
              {1070,370}, {1070,120}, {1150,120});
@@ -129,11 +129,11 @@ static void reset(void) {
 static void commit(void) {
     Step *s = &steps[cur];
     switch (s->fx) {
-    case SET_IR:  snprintf(ir, sizeof ir, "%s", prog[s->val].text); break;
-    case INC_PC:  pc++; break;
-    case SET_REG: reg[s->dst] = s->val; break;
-    case SET_MEM: mem[s->dst] = s->val; break;
-    case SET_OUT: out_val = s->val; has_out = 1; break;
+    case SET_INSTRUCTION_REGISTER:  snprintf(ir, sizeof ir, "%s", prog[s->val].text); break;
+    case INCREMENT_PROGRAM_COUNTER:  pc++; break;
+    case SET_REGISTER: reg[s->dst] = s->val; break;
+    case SET_MEMORY: mem[s->dst] = s->val; break;
+    case SET_OUTPUT: out_val = s->val; has_out = 1; break;
     case HALT:    s->instruction_cycle_phase = HALTED; return;
     case NONE:    break;
     }
@@ -203,7 +203,7 @@ static Point along(const Path *path, float f) {
 static void display(void) {
     const Step *s = &steps[cur];
     InstructionCyclePhase instruction_cycle_phase = s->instruction_cycle_phase;
-    const Instr *in = &prog[s->fx == INC_PC || instruction_cycle_phase == FETCH ? pc : pc - 1];
+    const Instr *in = &prog[s->fx == INCREMENT_PROGRAM_COUNTER || instruction_cycle_phase == FETCH ? pc : pc - 1];
     char buf[64];
     static const char *names[] = {"FETCH", "DECODE", "EXECUTE", "STORE"};
 
@@ -223,11 +223,11 @@ static void display(void) {
     box(130, 600, 270, 90, "Program Counter", instruction_cycle_phase == FETCH);
     box(130, 420, 270, 90, "Instruction Register", instruction_cycle_phase == FETCH || instruction_cycle_phase == DECODE);
     box(520, 420, 260, 90, "Control Unit", instruction_cycle_phase == DECODE);
-    box(130, 160, 270, 165, "Registers", instruction_cycle_phase == STORE && s->fx == SET_REG);
+    box(130, 160, 270, 165, "Registers", instruction_cycle_phase == STORE && s->fx == SET_REGISTER);
     box(620, 170, 240, 160, "ALU", instruction_cycle_phase == EXECUTE && in->op == OP_ADD);
     box(1150, 465, 370, 260, "Instruction Memory", instruction_cycle_phase == FETCH);
-    box(1150, 225, 370, 150, "Data Memory", s->fx == SET_MEM || (in->op == OP_LOAD && instruction_cycle_phase >= EXECUTE));
-    box(1150, 60, 370, 115, "Output Device (screen)", s->fx == SET_OUT);
+    box(1150, 225, 370, 150, "Data Memory", s->fx == SET_MEMORY || (in->op == OP_LOAD && instruction_cycle_phase >= EXECUTE));
+    box(1150, 60, 370, 115, "Output Device (screen)", s->fx == SET_OUTPUT);
 
     glColor3f(1, 1, 1);
     snprintf(buf, sizeof buf, "%d", pc);
