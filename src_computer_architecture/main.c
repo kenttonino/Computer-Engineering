@@ -17,6 +17,11 @@ int main(int argc, char** argv) {
   char* argument = argv[1];
   memmove(argument, argument + 7, strlen(argument));
 
+  // ----------------------------------- //
+  //                                     //
+  // An example for fetch-execute cycle. //
+  //                                     //
+  // ----------------------------------- //
   if (strcmp(argument, "instruction-cycle") == 0) {
     instruction_cycle();
     return 0;
