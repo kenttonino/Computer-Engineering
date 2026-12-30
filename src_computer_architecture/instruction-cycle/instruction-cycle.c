@@ -11,18 +11,15 @@
 #define W 1600.0f
 #define H 900.0f
 
-
-
-typedef enum { OP_LOAD, OP_ADD, OP_ST, OP_OUT, OP_HLT } Op;
-typedef struct { Op op; int a, b, c; const char *text; } Instr;
+typedef struct { Operation op; int a, b, c; const char *text; } Instr;
 
 static const Instr prog[] = {
-    {OP_LOAD, 0, 0, 0, "LOAD  R0, [0]"},
-    {OP_LOAD, 1, 1, 0, "LOAD  R1, [1]"},
-    {OP_ADD,  2, 0, 1, "ADD   R2, R0, R1"},
-    {OP_ST,   2, 2, 0, "STORE [2], R2"},
-    {OP_OUT,  2, 0, 0, "OUT   R2"},
-    {OP_HLT,  0, 0, 0, "HALT"},
+    {OPERATION_LOAD, 0, 0, 0, "LOAD  R0, [0]"},
+    {OPERATION_LOAD, 1, 1, 0, "LOAD  R1, [1]"},
+    {OPERATION_ADD,  2, 0, 1, "ADD   R2, R0, R1"},
+    {OPERATION_STORE,   2, 2, 0, "STORE [2], R2"},
+    {OPERATION_OUTPUT,  2, 0, 0, "OUT   R2"},
+    {OPERATION_HALT,  0, 0, 0, "HALT"},
 };
 
 static int pc, reg[4], mem[4], out_val, has_out;
@@ -75,7 +72,7 @@ static void build_instruction(void) {
     PATH(s, in->text, {400,465}, {520,465});
 
     switch (in->op) {
-    case OP_LOAD:
+    case OPERATION_LOAD:
         s = add_step(EXECUTE, NONE, 0, 0, "Address goes out to Data Memory");
         snprintf(l, sizeof l, "read [%d]", in->b);
         PATH(s, l, {780,465}, {1070,465}, {1070,dmem_y(in->b)}, {1150,dmem_y(in->b)});
@@ -84,7 +81,7 @@ static void build_instruction(void) {
         PATH(s, l, {1150,dmem_y(in->b)}, {1070,dmem_y(in->b)}, {1070,130},
              {460,130}, {460,reg_y(in->a)}, {400,reg_y(in->a)});
         break;
-    case OP_ADD:
+    case OPERATION_ADD:
         s = add_step(EXECUTE, NONE, 0, 0, "Register operands feed the ALU");
         snprintf(l, sizeof l, "%d", reg[in->b]);
         snprintf(l2, sizeof l2, "%d", reg[in->c]);
@@ -96,19 +93,19 @@ static void build_instruction(void) {
         PATH(s, l, {860,250}, {920,250}, {920,130}, {460,130},
              {460,reg_y(in->a)}, {400,reg_y(in->a)});
         break;
-    case OP_ST:
+    case OPERATION_STORE:
         s = add_step(STORE, SET_MEMORY, in->b, reg[in->a], "Register value is stored into Data Memory");
         snprintf(l, sizeof l, "%d", reg[in->a]);
         PATH(s, l, {400,reg_y(in->a)}, {460,reg_y(in->a)}, {460,370},
              {1070,370}, {1070,dmem_y(in->b)}, {1150,dmem_y(in->b)});
         break;
-    case OP_OUT:
+    case OPERATION_OUTPUT:
         s = add_step(STORE, SET_OUTPUT, 0, reg[in->a], "Result is sent to an output device");
         snprintf(l, sizeof l, "%d", reg[in->a]);
         PATH(s, l, {400,reg_y(in->a)}, {460,reg_y(in->a)}, {460,370},
              {1070,370}, {1070,120}, {1150,120});
         break;
-    case OP_HLT:
+    case OPERATION_HALT:
         add_step(EXECUTE, HALT, 0, 0, "HALT: the clock stops doing useful work. Press R.");
         break;
     }
@@ -219,9 +216,9 @@ static void display(void) {
     box(130, 420, 270, 90, "Instruction Register", instruction_cycle_phase == FETCH || instruction_cycle_phase == DECODE);
     box(520, 420, 260, 90, "Control Unit", instruction_cycle_phase == DECODE);
     box(130, 160, 270, 165, "Registers", instruction_cycle_phase == STORE && s->machine_state_effect == SET_REGISTER);
-    box(620, 170, 240, 160, "ALU", instruction_cycle_phase == EXECUTE && in->op == OP_ADD);
+    box(620, 170, 240, 160, "ALU", instruction_cycle_phase == EXECUTE && in->op == OPERATION_ADD);
     box(1150, 465, 370, 260, "Instruction Memory", instruction_cycle_phase == FETCH);
-    box(1150, 225, 370, 150, "Data Memory", s->machine_state_effect == SET_MEMORY || (in->op == OP_LOAD && instruction_cycle_phase >= EXECUTE));
+    box(1150, 225, 370, 150, "Data Memory", s->machine_state_effect == SET_MEMORY || (in->op == OPERATION_LOAD && instruction_cycle_phase >= EXECUTE));
     box(1150, 60, 370, 115, "Output Device (screen)", s->machine_state_effect == SET_OUTPUT);
 
     glColor3f(1, 1, 1);

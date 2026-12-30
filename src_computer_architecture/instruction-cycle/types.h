@@ -54,4 +54,13 @@ typedef struct {
     char caption[96];
 } Step;
 
+// Which operation an instruction performs.
+typedef enum {
+  OPERATION_LOAD,
+  OPERATION_ADD,
+  OPERATION_STORE,
+  OPERATION_OUTPUT,
+  OPERATION_HALT
+} Operation;
+
 #endif
