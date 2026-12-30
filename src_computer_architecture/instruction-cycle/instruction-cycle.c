@@ -11,16 +11,19 @@
 #define W 1600.0f
 #define H 900.0f
 
-static const Instruction prog[] = {
-    {OPERATION_LOAD, 0, 0, 0, "LOAD  R0, [0]"},
-    {OPERATION_LOAD, 1, 1, 0, "LOAD  R1, [1]"},
-    {OPERATION_ADD,  2, 0, 1, "ADD   R2, R0, R1"},
-    {OPERATION_STORE,   2, 2, 0, "STORE [2], R2"},
-    {OPERATION_OUTPUT,  2, 0, 0, "OUT   R2"},
-    {OPERATION_HALT,  0, 0, 0, "HALT"},
+// A fixed list of instructions that plays the role of instruction memory.
+static const Instruction program[] = {
+    { OPERATION_LOAD, 0, 0, 0, "LOAD R0, [0]" },
+    { OPERATION_LOAD, 1, 1, 0, "LOAD R1, [1]" },
+    { OPERATION_ADD,  2, 0, 1, "ADD R2, R0, R1" },
+    { OPERATION_STORE, 2, 2, 0, "STORE [2], R2" },
+    { OPERATION_OUTPUT, 2, 0, 0, "OUT R2" },
+    { OPERATION_HALT, 0, 0, 0, "HALT" },
 };
 
-static int pc, reg[4], mem[4], out_val, has_out;
+// State of the simulated machine.
+static int program_counter, reg[4], mem[4], out_val, has_out;
+
 static char ir[24];
 static Step steps[10];
 static int nsteps, cur;
@@ -51,17 +54,17 @@ static void add_path(Step *s, const char *label, int n, const Point *pts) {
 
 /* Build the micro-steps of the instruction at PC, using current state. */
 static void build_instruction(void) {
-    const Instruction *in = &prog[pc];
+    const Instruction *in = &program[program_counter];
     char l[24], l2[24];
     Step *s;
     nsteps = cur = 0; t = 0;
 
     s = add_step(FETCH, NONE, 0, 0, "PC sends the instruction address to Instruction Memory");
-    snprintf(l, sizeof l, "addr %d", pc);
+    snprintf(l, sizeof l, "addr %d", program_counter);
     PATH(s, l, {400,645}, {1150,645});
 
-    s = add_step(FETCH, SET_INSTRUCTION_REGISTER, 0, pc, "Instruction travels back into the Instruction Register");
-    PATH(s, in->text, {1150,imem_y(pc)}, {1070,imem_y(pc)}, {1070,560}, {265,560}, {265,510});
+    s = add_step(FETCH, SET_INSTRUCTION_REGISTER, 0, program_counter, "Instruction travels back into the Instruction Register");
+    PATH(s, in->text, {1150,imem_y(program_counter)}, {1070,imem_y(program_counter)}, {1070,560}, {265,560}, {265,510});
 
     s = add_step(FETCH, INCREMENT_PROGRAM_COUNTER, 0, 0, "PC increments: it now points at the next instruction");
     PATH(s, "+1", {265,600}, {265,690});
@@ -110,7 +113,7 @@ static void build_instruction(void) {
 }
 
 static void reset(void) {
-    pc = 0; has_out = 0; ir[0] = '\0';
+    program_counter = 0; has_out = 0; ir[0] = '\0';
     memset(reg, 0, sizeof reg);
     mem[0] = 5; mem[1] = 7; mem[2] = 0; mem[3] = 0;
     build_instruction();
@@ -119,8 +122,8 @@ static void reset(void) {
 static void commit(void) {
     Step *s = &steps[cur];
     switch (s->machine_state_effect) {
-    case SET_INSTRUCTION_REGISTER:  snprintf(ir, sizeof ir, "%s", prog[s->value].text); break;
-    case INCREMENT_PROGRAM_COUNTER:  pc++; break;
+    case SET_INSTRUCTION_REGISTER:  snprintf(ir, sizeof ir, "%s", program[s->value].text); break;
+    case INCREMENT_PROGRAM_COUNTER:  program_counter++; break;
     case SET_REGISTER: reg[s->destination] = s->value; break;
     case SET_MEMORY: mem[s->destination] = s->value; break;
     case SET_OUTPUT: out_val = s->value; has_out = 1; break;
@@ -193,7 +196,7 @@ static Point along(const Path *path, float f) {
 static void display(void) {
     const Step *s = &steps[cur];
     InstructionCyclePhase instruction_cycle_phase = s->instruction_cycle_phase;
-    const Instruction *in = &prog[s->machine_state_effect == INCREMENT_PROGRAM_COUNTER || instruction_cycle_phase == FETCH ? pc : pc - 1];
+    const Instruction *in = &program[s->machine_state_effect == INCREMENT_PROGRAM_COUNTER || instruction_cycle_phase == FETCH ? program_counter : program_counter - 1];
     char buf[64];
     static const char *names[] = {"FETCH", "DECODE", "EXECUTE", "STORE"};
 
@@ -220,7 +223,7 @@ static void display(void) {
     box(1150, 60, 370, 115, "Output Device (screen)", s->machine_state_effect == SET_OUTPUT);
 
     glColor3f(1, 1, 1);
-    snprintf(buf, sizeof buf, "%d", pc);
+    snprintf(buf, sizeof buf, "%d", program_counter);
     text(265, 630, 30, 1, buf);
     text(265, 455, 22, 1, ir[0] ? ir : "----");
     if (instruction_cycle_phase == DECODE || instruction_cycle_phase == EXECUTE || instruction_cycle_phase == STORE) {
@@ -235,8 +238,8 @@ static void display(void) {
     }
     text(740, 240, 40, 1, "+");
     for (int i = 0; i < 6; i++) {
-        if (&prog[i] == in) glColor3f(1.0f, 0.75f, 0.2f); else glColor3f(0.8f, 0.8f, 0.8f);
-        snprintf(buf, sizeof buf, "%d:  %s", i, prog[i].text);
+        if (&program[i] == in) glColor3f(1.0f, 0.75f, 0.2f); else glColor3f(0.8f, 0.8f, 0.8f);
+        snprintf(buf, sizeof buf, "%d:  %s", i, program[i].text);
         text(1170, imem_y(i) - 9, 19, 0, buf);
     }
     if (has_out) {
