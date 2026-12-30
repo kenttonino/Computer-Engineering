@@ -1,0 +1,6 @@
+#ifndef SRC_COMPUTER_ARCHITECTUR_INSTRUCTION_CYCLE_H
+#define SRC_COMPUTER_ARCHITECTUR_INSTRUCTION_CYCLE_H
+
+void instruction_cycle(void);
+
+#endif

@@ -18,7 +18,10 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Install OpenGL Dependencies
-        run: sudo apt install build-essential pkg-config libglfw3-dev libglew-dev mesa-utils
+        run: sudo apt install build-essential pkg-config libglfw3-dev libglew-dev mesa-utils libstb-dev libgl-dev
 
       - name: Create Build Directory
         run: mkdir -p build
+
+      - name: Build src_computer_architecture Program
+        run: make build-computer-architecture

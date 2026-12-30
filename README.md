@@ -17,7 +17,14 @@
 > - Install the following dependencies.
 
 ```
-sudo apt install build-essential pkg-config libglfw3-dev libglew-dev mesa-utils
+sudo apt install build-essential pkg-config libglfw3-dev libglew-dev mesa-utils libstb-dev libgl-dev
+```
+
+> - Choose only which one do you want to run.
+
+```sh
+# Computer Architecture example animation.
+make computer-architecture show=instruction-cycle
 ```
 
 <br />
