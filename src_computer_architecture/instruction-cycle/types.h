@@ -19,4 +19,12 @@ typedef struct {
   char label[24];
 } Path;
 
+typedef enum {
+  FETCH,
+  DECODE,
+  EXECUTE,
+  STORE,
+  HALTED
+} InstructionCyclePhase;
+
 #endif

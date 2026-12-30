@@ -11,10 +11,10 @@
 #define W 1600.0f
 #define H 900.0f
 
-typedef enum { FETCH, DECODE, EXECUTE, STORE, HALTED } Phase;
 typedef enum { NONE, SET_IR, INC_PC, SET_REG, SET_MEM, SET_OUT, HALT } Effect;
 typedef struct {
-    Phase phase; Effect fx; int dst, val;
+    InstructionCyclePhase instruction_cycle_phase;
+    Effect fx; int dst, val;
     Path path[2]; int npath; char caption[96];
 } Step;
 
@@ -42,10 +42,10 @@ static float dmem_y(int i) { return 348.0f - i * 33.0f; }
 static float reg_y(int i)  { return 290.0f - i * 38.0f; }
 
 /* ---------- program sequencing ---------- */
-static Step *add_step(Phase ph, Effect fx, int dst, int val, const char *cap) {
+static Step *add_step(InstructionCyclePhase instruction_cycle_phase, Effect fx, int dst, int val, const char *cap) {
     Step *s = &steps[nsteps++];
     memset(s, 0, sizeof *s);
-    s->phase = ph; s->fx = fx; s->dst = dst; s->val = val;
+    s->instruction_cycle_phase = instruction_cycle_phase; s->fx = fx; s->dst = dst; s->val = val;
     snprintf(s->caption, sizeof s->caption, "%s", cap);
     return s;
 }
@@ -134,7 +134,7 @@ static void commit(void) {
     case SET_REG: reg[s->dst] = s->val; break;
     case SET_MEM: mem[s->dst] = s->val; break;
     case SET_OUT: out_val = s->val; has_out = 1; break;
-    case HALT:    s->phase = HALTED; return;
+    case HALT:    s->instruction_cycle_phase = HALTED; return;
     case NONE:    break;
     }
     t = 0;
@@ -202,8 +202,8 @@ static Point along(const Path *path, float f) {
 
 static void display(void) {
     const Step *s = &steps[cur];
-    Phase ph = s->phase;
-    const Instr *in = &prog[s->fx == INC_PC || ph == FETCH ? pc : pc - 1];
+    InstructionCyclePhase instruction_cycle_phase = s->instruction_cycle_phase;
+    const Instr *in = &prog[s->fx == INC_PC || instruction_cycle_phase == FETCH ? pc : pc - 1];
     char buf[64];
     static const char *names[] = {"FETCH", "DECODE", "EXECUTE", "STORE"};
 
@@ -211,7 +211,7 @@ static void display(void) {
 
     for (int i = 0; i < 4; i++) {
         float x = 420 + i * 200.0f;
-        if (ph == (Phase)i) glColor3f(1.0f, 0.75f, 0.2f); else glColor3f(0.35f, 0.35f, 0.35f);
+        if (instruction_cycle_phase == (InstructionCyclePhase)i) glColor3f(1.0f, 0.75f, 0.2f); else glColor3f(0.35f, 0.35f, 0.35f);
         quad(GL_LINE_LOOP, x, 830, 160, 45);
         text(x + 80, 842, 20, 1, names[i]);
     }
@@ -220,20 +220,20 @@ static void display(void) {
     quad(GL_LINE_LOOP, 80, 110, 920, 640);
     text(100, 720, 20, 0, "CPU");
 
-    box(130, 600, 270, 90, "Program Counter", ph == FETCH);
-    box(130, 420, 270, 90, "Instruction Register", ph == FETCH || ph == DECODE);
-    box(520, 420, 260, 90, "Control Unit", ph == DECODE);
-    box(130, 160, 270, 165, "Registers", ph == STORE && s->fx == SET_REG);
-    box(620, 170, 240, 160, "ALU", ph == EXECUTE && in->op == OP_ADD);
-    box(1150, 465, 370, 260, "Instruction Memory", ph == FETCH);
-    box(1150, 225, 370, 150, "Data Memory", s->fx == SET_MEM || (in->op == OP_LOAD && ph >= EXECUTE));
+    box(130, 600, 270, 90, "Program Counter", instruction_cycle_phase == FETCH);
+    box(130, 420, 270, 90, "Instruction Register", instruction_cycle_phase == FETCH || instruction_cycle_phase == DECODE);
+    box(520, 420, 260, 90, "Control Unit", instruction_cycle_phase == DECODE);
+    box(130, 160, 270, 165, "Registers", instruction_cycle_phase == STORE && s->fx == SET_REG);
+    box(620, 170, 240, 160, "ALU", instruction_cycle_phase == EXECUTE && in->op == OP_ADD);
+    box(1150, 465, 370, 260, "Instruction Memory", instruction_cycle_phase == FETCH);
+    box(1150, 225, 370, 150, "Data Memory", s->fx == SET_MEM || (in->op == OP_LOAD && instruction_cycle_phase >= EXECUTE));
     box(1150, 60, 370, 115, "Output Device (screen)", s->fx == SET_OUT);
 
     glColor3f(1, 1, 1);
     snprintf(buf, sizeof buf, "%d", pc);
     text(265, 630, 30, 1, buf);
     text(265, 455, 22, 1, ir[0] ? ir : "----");
-    if (ph == DECODE || ph == EXECUTE || ph == STORE) {
+    if (instruction_cycle_phase == DECODE || instruction_cycle_phase == EXECUTE || instruction_cycle_phase == STORE) {
         static const char *ops[] = {"op: LOAD", "op: ADD", "op: STORE", "op: OUT", "op: HALT"};
         text(650, 455, 22, 1, ops[in->op]);
     }
@@ -291,7 +291,7 @@ static void reshape(int w, int h) {
 
 static void update(float dt) {
     static float hold;
-    if (paused || steps[cur].phase == HALTED) return;
+    if (paused || steps[cur].instruction_cycle_phase == HALTED) return;
     t += dt * speed / 1.8f;                     /* travel time */
     if (t < 1.0f) return;
     t = 1.0f;
@@ -314,7 +314,7 @@ static void key(GLFWwindow *win, int k, int scancode, int action, int mods) {
     if (action != GLFW_PRESS) return;
     switch (k) {
     case GLFW_KEY_SPACE: paused = !paused; break;
-    case GLFW_KEY_N: if (steps[cur].phase != HALTED) commit(); paused = 1; break;
+    case GLFW_KEY_N: if (steps[cur].instruction_cycle_phase != HALTED) commit(); paused = 1; break;
     case GLFW_KEY_EQUAL: case GLFW_KEY_KP_ADD: speed = fminf(speed * 1.25f, 5.0f); break;
     case GLFW_KEY_MINUS: case GLFW_KEY_KP_SUBTRACT: speed = fmaxf(speed / 1.25f, 0.2f); break;
     case GLFW_KEY_R: reset(); break;
