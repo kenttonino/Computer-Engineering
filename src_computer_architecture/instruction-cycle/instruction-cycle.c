@@ -12,16 +12,6 @@
 #define H 900.0f
 
 
-typedef struct {
-    InstructionCyclePhase instruction_cycle_phase;
-    MachineStateEffect machine_state_effect;
-    int destination;
-    int value;
-
-    Path path[2];
-    int path_count;
-    char caption[96];
-} Step;
 
 typedef enum { OP_LOAD, OP_ADD, OP_ST, OP_OUT, OP_HLT } Op;
 typedef struct { Op op; int a, b, c; const char *text; } Instr;

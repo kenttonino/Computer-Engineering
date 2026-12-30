@@ -40,4 +40,18 @@ typedef enum {
   HALT
 } MachineStateEffect;
 
+// Handles one small action of the CPU.
+// Which phase it belongs to, what data moves along which paths, what caption explains it.
+// What state changes when it finishes.
+typedef struct {
+    InstructionCyclePhase instruction_cycle_phase;
+    MachineStateEffect machine_state_effect;
+    int destination;
+    int value;
+
+    Path path[2];
+    int path_count;
+    char caption[96];
+} Step;
+
 #endif
