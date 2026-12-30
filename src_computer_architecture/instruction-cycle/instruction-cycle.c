@@ -22,7 +22,15 @@ static const Instruction program[] = {
 };
 
 // State of the simulated machine.
-static int program_counter, reg[4], mem[4], out_val, has_out;
+// registers -> R0 to R3
+// data_memory -> Address 0 to 3
+// output_device_value -> Number shown on output device.
+// has_out -> 1 has been output.
+static int program_counter;
+static int registers[4];
+static int data_memory[4];
+static int output_device_value;
+static int has_output;
 
 static char ir[24];
 static Step steps[10];
@@ -77,32 +85,32 @@ static void build_instruction(void) {
         s = add_step(EXECUTE, NONE, 0, 0, "Address goes out to Data Memory");
         snprintf(l, sizeof l, "read [%d]", in->b_operand);
         PATH(s, l, {780,465}, {1070,465}, {1070,dmem_y(in->b_operand)}, {1150,dmem_y(in->b_operand)});
-        s = add_step(STORE, SET_REGISTER, in->a_operand, mem[in->b_operand], "Value is written into a register");
-        snprintf(l, sizeof l, "%d", mem[in->b_operand]);
+        s = add_step(STORE, SET_REGISTER, in->a_operand, data_memory[in->b_operand], "Value is written into a register");
+        snprintf(l, sizeof l, "%d", data_memory[in->b_operand]);
         PATH(s, l, {1150,dmem_y(in->b_operand)}, {1070,dmem_y(in->b_operand)}, {1070,130},
              {460,130}, {460,reg_y(in->a_operand)}, {400,reg_y(in->a_operand)});
         break;
     case OPERATION_ADD:
         s = add_step(EXECUTE, NONE, 0, 0, "Register operands feed the ALU");
-        snprintf(l, sizeof l, "%d", reg[in->b_operand]);
-        snprintf(l2, sizeof l2, "%d", reg[in->c_operand]);
+        snprintf(l, sizeof l, "%d", data_memory[in->b_operand]);
+        snprintf(l2, sizeof l2, "%d", data_memory[in->c_operand]);
         PATH(s, l, {400,reg_y(in->b_operand)}, {500,290}, {620,290});
         PATH(s, l2, {400,reg_y(in->c_operand)}, {500,210}, {620,210});
-        s = add_step(STORE, SET_REGISTER, in->a_operand, reg[in->b_operand] + reg[in->c_operand],
+        s = add_step(STORE, SET_REGISTER, in->a_operand, data_memory[in->b_operand] + registers[in->c_operand],
                      "ALU result is written back to a register");
-        snprintf(l, sizeof l, "%d", reg[in->b_operand] + reg[in->c_operand]);
+        snprintf(l, sizeof l, "%d", registers[in->b_operand] + registers[in->c_operand]);
         PATH(s, l, {860,250}, {920,250}, {920,130}, {460,130},
              {460,reg_y(in->a_operand)}, {400,reg_y(in->a_operand)});
         break;
     case OPERATION_STORE:
-        s = add_step(STORE, SET_MEMORY, in->b_operand, reg[in->a_operand], "Register value is stored into Data Memory");
-        snprintf(l, sizeof l, "%d", reg[in->a_operand]);
+        s = add_step(STORE, SET_MEMORY, in->b_operand, registers[in->a_operand], "Register value is stored into Data Memory");
+        snprintf(l, sizeof l, "%d", registers[in->a_operand]);
         PATH(s, l, {400,reg_y(in->a_operand)}, {460,reg_y(in->a_operand)}, {460,370},
              {1070,370}, {1070,dmem_y(in->b_operand)}, {1150,dmem_y(in->b_operand)});
         break;
     case OPERATION_OUTPUT:
-        s = add_step(STORE, SET_OUTPUT, 0, reg[in->a_operand], "Result is sent to an output device");
-        snprintf(l, sizeof l, "%d", reg[in->a_operand]);
+        s = add_step(STORE, SET_OUTPUT, 0, registers[in->a_operand], "Result is sent to an output device");
+        snprintf(l, sizeof l, "%d", registers[in->a_operand]);
         PATH(s, l, {400,reg_y(in->a_operand)}, {460,reg_y(in->a_operand)}, {460,370},
              {1070,370}, {1070,120}, {1150,120});
         break;
@@ -113,9 +121,9 @@ static void build_instruction(void) {
 }
 
 static void reset(void) {
-    program_counter = 0; has_out = 0; ir[0] = '\0';
-    memset(reg, 0, sizeof reg);
-    mem[0] = 5; mem[1] = 7; mem[2] = 0; mem[3] = 0;
+    program_counter = 0; has_output = 0; ir[0] = '\0';
+    memset(registers, 0, sizeof registers);
+    data_memory[0] = 5; data_memory[1] = 7; data_memory[2] = 0; data_memory[3] = 0;
     build_instruction();
 }
 
@@ -124,9 +132,9 @@ static void commit(void) {
     switch (s->machine_state_effect) {
     case SET_INSTRUCTION_REGISTER:  snprintf(ir, sizeof ir, "%s", program[s->value].text); break;
     case INCREMENT_PROGRAM_COUNTER:  program_counter++; break;
-    case SET_REGISTER: reg[s->destination] = s->value; break;
-    case SET_MEMORY: mem[s->destination] = s->value; break;
-    case SET_OUTPUT: out_val = s->value; has_out = 1; break;
+    case SET_REGISTER: registers[s->destination] = s->value; break;
+    case SET_MEMORY: data_memory[s->destination] = s->value; break;
+    case SET_OUTPUT: output_device_value = s->value; has_output = 1; break;
     case HALT:    s->instruction_cycle_phase = HALTED; return;
     case NONE:    break;
     }
@@ -231,9 +239,9 @@ static void display(void) {
         text(650, 455, 22, 1, ops[in->operation]);
     }
     for (int i = 0; i < 4; i++) {
-        snprintf(buf, sizeof buf, "R%d = %d", i, reg[i]);
+        snprintf(buf, sizeof buf, "R%d = %d", i, registers[i]);
         text(200, reg_y(i) - 9, 20, 0, buf);
-        snprintf(buf, sizeof buf, "[%d]  %d", i, mem[i]);
+        snprintf(buf, sizeof buf, "[%d]  %d", i, data_memory[i]);
         text(1180, dmem_y(i) - 9, 20, 0, buf);
     }
     text(740, 240, 40, 1, "+");
@@ -242,9 +250,9 @@ static void display(void) {
         snprintf(buf, sizeof buf, "%d:  %s", i, program[i].text);
         text(1170, imem_y(i) - 9, 19, 0, buf);
     }
-    if (has_out) {
+    if (has_output) {
         glColor3f(0.4f, 1.0f, 0.5f);
-        snprintf(buf, sizeof buf, "%d", out_val);
+        snprintf(buf, sizeof buf, "%d", output_device_value);
         text(1335, 95, 46, 1, buf);
     }
 
