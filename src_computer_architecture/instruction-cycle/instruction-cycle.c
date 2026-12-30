@@ -11,7 +11,6 @@
 #define W 1600.0f
 #define H 900.0f
 
-typedef struct { Point p[6]; int n; char label[24]; } Path;
 typedef enum { FETCH, DECODE, EXECUTE, STORE, HALTED } Phase;
 typedef enum { NONE, SET_IR, INC_PC, SET_REG, SET_MEM, SET_OUT, HALT } Effect;
 typedef struct {
@@ -52,10 +51,10 @@ static Step *add_step(Phase ph, Effect fx, int dst, int val, const char *cap) {
 }
 
 static void add_path(Step *s, const char *label, int n, const Point *pts) {
-    Path *p = &s->path[s->npath++];
-    p->n = n;
-    memcpy(p->p, pts, n * sizeof *pts);
-    snprintf(p->label, sizeof p->label, "%s", label);
+    Path *path = &s->path[s->npath++];
+    path->count = n;
+    memcpy(path->point, pts, n * sizeof *pts);
+    snprintf(path->label, sizeof path->label, "%s", label);
 }
 #define PATH(s, label, ...) add_path(s, label, \
     (int)(sizeof((Point[]){__VA_ARGS__}) / sizeof(Point)), (Point[]){__VA_ARGS__})
@@ -186,19 +185,19 @@ static void polyline(const Point *p, int n) {
 }
 
 /* point at fraction f of the polyline's length */
-static Point along(const Path *p, float f) {
+static Point along(const Path *path, float f) {
     float total = 0;
-    for (int i = 1; i < p->n; i++)
-        total += hypotf(p->p[i].x - p->p[i-1].x, p->p[i].y - p->p[i-1].y);
+    for (int i = 1; i < path->count; i++)
+        total += hypotf(path->point[i].x - path->point[i-1].x, path->point[i].y - path->point[i-1].y);
     float d = f * total;
-    for (int i = 1; i < p->n; i++) {
-        float dx = p->p[i].x - p->p[i-1].x, dy = p->p[i].y - p->p[i-1].y;
+    for (int i = 1; i < path->count; i++) {
+        float dx = path->point[i].x - path->point[i-1].x, dy = path->point[i].y - path->point[i-1].y;
         float len = hypotf(dx, dy);
         if (d <= len && len > 0)
-            return (Point){p->p[i-1].x + dx*d/len, p->p[i-1].y + dy*d/len};
+            return (Point){path->point[i-1].x + dx*d/len, path->point[i-1].y + dy*d/len};
         d -= len;
     }
-    return p->p[p->n - 1];
+    return path->point[path->count - 1];
 }
 
 static void display(void) {
@@ -259,15 +258,15 @@ static void display(void) {
     /* data in flight */
     float f = t * t * (3 - 2 * t); /* smoothstep */
     for (int i = 0; i < s->npath; i++) {
-        const Path *p = &s->path[i];
+        const Path *path = &s->path[i];
         glColor3f(0.2f, 0.5f, 0.7f);
-        polyline(p->p, p->n);
-        Point q = along(p, f);
-        float w = text_width(p->label, 18) + 20;
+        polyline(path->point, path->count);
+        Point q = along(path, f);
+        float w = text_width(path->label, 18) + 20;
         glColor3f(1.0f, 0.75f, 0.2f);
         quad(GL_QUADS, q.x - w/2, q.y - 16, w, 32);
         glColor3f(0, 0, 0);
-        text(q.x, q.y - 9, 18, 1, p->label);
+        text(q.x, q.y - 9, 18, 1, path->label);
     }
 
     glColor3f(0.9f, 0.9f, 0.9f);
