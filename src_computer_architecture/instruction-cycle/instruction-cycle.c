@@ -6,12 +6,12 @@
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
+#include "./types.h"
 
 #define W 1600.0f
 #define H 900.0f
 
-typedef struct { float x, y; } Pt;
-typedef struct { Pt p[6]; int n; char label[24]; } Path;
+typedef struct { Point p[6]; int n; char label[24]; } Path;
 typedef enum { FETCH, DECODE, EXECUTE, STORE, HALTED } Phase;
 typedef enum { NONE, SET_IR, INC_PC, SET_REG, SET_MEM, SET_OUT, HALT } Effect;
 typedef struct {
@@ -51,14 +51,14 @@ static Step *add_step(Phase ph, Effect fx, int dst, int val, const char *cap) {
     return s;
 }
 
-static void add_path(Step *s, const char *label, int n, const Pt *pts) {
+static void add_path(Step *s, const char *label, int n, const Point *pts) {
     Path *p = &s->path[s->npath++];
     p->n = n;
     memcpy(p->p, pts, n * sizeof *pts);
     snprintf(p->label, sizeof p->label, "%s", label);
 }
 #define PATH(s, label, ...) add_path(s, label, \
-    (int)(sizeof((Pt[]){__VA_ARGS__}) / sizeof(Pt)), (Pt[]){__VA_ARGS__})
+    (int)(sizeof((Point[]){__VA_ARGS__}) / sizeof(Point)), (Point[]){__VA_ARGS__})
 
 /* Build the micro-steps of the instruction at PC, using current state. */
 static void build_instruction(void) {
@@ -179,14 +179,14 @@ static void box(float x, float y, float w, float h, const char *title, int on) {
     text(x + w/2, y + h + 8, 15, 1, title);
 }
 
-static void polyline(const Pt *p, int n) {
+static void polyline(const Point *p, int n) {
     glBegin(GL_LINE_STRIP);
     for (int i = 0; i < n; i++) glVertex2f(p[i].x, p[i].y);
     glEnd();
 }
 
 /* point at fraction f of the polyline's length */
-static Pt along(const Path *p, float f) {
+static Point along(const Path *p, float f) {
     float total = 0;
     for (int i = 1; i < p->n; i++)
         total += hypotf(p->p[i].x - p->p[i-1].x, p->p[i].y - p->p[i-1].y);
@@ -195,7 +195,7 @@ static Pt along(const Path *p, float f) {
         float dx = p->p[i].x - p->p[i-1].x, dy = p->p[i].y - p->p[i-1].y;
         float len = hypotf(dx, dy);
         if (d <= len && len > 0)
-            return (Pt){p->p[i-1].x + dx*d/len, p->p[i-1].y + dy*d/len};
+            return (Point){p->p[i-1].x + dx*d/len, p->p[i-1].y + dy*d/len};
         d -= len;
     }
     return p->p[p->n - 1];
@@ -262,7 +262,7 @@ static void display(void) {
         const Path *p = &s->path[i];
         glColor3f(0.2f, 0.5f, 0.7f);
         polyline(p->p, p->n);
-        Pt q = along(p, f);
+        Point q = along(p, f);
         float w = text_width(p->label, 18) + 20;
         glColor3f(1.0f, 0.75f, 0.2f);
         quad(GL_QUADS, q.x - w/2, q.y - 16, w, 32);

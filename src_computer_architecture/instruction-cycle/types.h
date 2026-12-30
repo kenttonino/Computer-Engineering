@@ -1,0 +1,9 @@
+#ifndef COMPUTER_ARCHITECTURE_INSTRUCTION_CYCLE_TYPES_H
+#define COMPUTER_ARCHITECTURE_INSTRUCTION_CYCLE_TYPES_H
+
+typedef struct {
+  float x;
+  float y;
+} Point;
+
+#endif
