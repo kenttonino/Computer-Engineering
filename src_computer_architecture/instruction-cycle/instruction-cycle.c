@@ -10,20 +10,7 @@
 #include "./variables.h"
 #include "./position.h"
 #include "./step.h"
-
-// Attaches one route, and the packet that travels it, to a step.
-static void add_path(
-  Step *step,
-  const char *label,
-  int points_count,
-  const Point *points
-) {
-  Path *path = &step->path[step->path_count++];
-  path->count = points_count;
-  memcpy(path->point, points, points_count * sizeof *points);
-  snprintf(path->label, sizeof path->label, "%s", label);
-}
-#define PATH(s, label, ...) add_path(s, label, (int)(sizeof((Point[]){__VA_ARGS__}) / sizeof(Point)), (Point[]){__VA_ARGS__})
+#include "./path.h"
 
 /* Build the micro-steps of the instruction at PC, using current state. */
 static void build_instruction(void) {
