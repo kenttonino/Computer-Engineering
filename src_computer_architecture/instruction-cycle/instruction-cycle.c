@@ -47,13 +47,24 @@ static float instruction_memory_y(int i) { return 685.0f - i * 40.0f; }
 static float data_memory_y(int i) { return 348.0f - i * 33.0f; }
 static float register_y(int i)  { return 290.0f - i * 38.0f; }
 
-/* ---------- program sequencing ---------- */
-static Step *add_step(InstructionCyclePhase instruction_cycle_phase, MachineStateEffect fx, int dst, int val, const char *cap) {
-    Step *s = &current_instruction_steps[steps_count++];
-    memset(s, 0, sizeof *s);
-    s->instruction_cycle_phase = instruction_cycle_phase; s->machine_state_effect = fx; s->destination = dst; s->value = val;
-    snprintf(s->caption, sizeof s->caption, "%s", cap);
-    return s;
+// Claims the next free slot in steps.
+static Step *add_step(
+  InstructionCyclePhase instruction_cycle_phase,
+  MachineStateEffect machine_state_effect,
+  int destination_index,
+  int machine_state_effect_value,
+  const char *caption_text
+) {
+  Step *step = &current_instruction_steps[steps_count++];
+  memset(step, 0, sizeof *step);
+
+  step->instruction_cycle_phase = instruction_cycle_phase;
+  step->machine_state_effect = machine_state_effect;
+  step->destination = destination_index;
+  step->value = machine_state_effect_value;
+
+  snprintf(step->caption, sizeof step->caption, "%s", caption_text);
+  return step;
 }
 
 static void add_path(Step *s, const char *label, int n, const Point *pts) {
