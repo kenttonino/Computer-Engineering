@@ -9,13 +9,10 @@
 #include "./types.h"
 #include "./variables.h"
 
-#define W 1600.0f
-#define H 900.0f
-
 // Functions that give the vertical position of a given row in instruction memory, data memory, and registers.
-static float instruction_memory_y(int i) { return 685.0f - i * 40.0f; }
-static float data_memory_y(int i) { return 348.0f - i * 33.0f; }
-static float register_y(int i)  { return 290.0f - i * 38.0f; }
+static float instruction_memory_y(int row_index) { return 685.0f - row_index * 40.0f; }
+static float data_memory_y(int row_index) { return 348.0f - row_index * 33.0f; }
+static float register_y(int row_index)  { return 290.0f - row_index * 38.0f; }
 
 // Claims the next free slot in steps.
 static Step *add_step(
@@ -263,20 +260,20 @@ static void display(void) {
     }
 
     glColor3f(0.9f, 0.9f, 0.9f);
-    text(W/2, 60 + 8, 20, 1, s->caption);
+    text(WIDTH / 2, 60 + 8, 20, 1, s->caption);
     glColor3f(0.45f, 0.45f, 0.45f);
-    text(W/2, 18, 15, 1,
+    text(WIDTH / 2, 18, 15, 1,
          "SPACE pause   N next step   +/- speed   R reset   F fullscreen   Q quit");
 }
 
 /* keep the 16:9 scene undistorted on any screen */
 static void reshape(int w, int h) {
-    float k = fminf(w / W, h / H);
-    int vw = (int)(W * k), vh = (int)(H * k);
+    float k = fminf(w / WIDTH, h / HEIGHT);
+    int vw = (int)(WIDTH * k), vh = (int)(HEIGHT * k);
     glViewport((w - vw) / 2, (h - vh) / 2, vw, vh);
     glMatrixMode(GL_PROJECTION);
     glLoadIdentity();
-    glOrtho(0, W, 0, H, -1, 1);
+    glOrtho(0, WIDTH, 0, HEIGHT, -1, 1);
     glMatrixMode(GL_MODELVIEW);
     glLoadIdentity();
     glLineWidth(fmaxf(1.0f, 2.0f * k));

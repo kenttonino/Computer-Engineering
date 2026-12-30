@@ -1,6 +1,8 @@
 #ifndef SRC_COMPUTER_ARCHITECTURE_INSTRUCTION_CYCLE_VARIABLES_H
 #define SRC_COMPUTER_ARCHITECTURE_INSTRUCTION_CYCLE_VARIABLES_H
 #include "./types.h"
+#define WIDTH 1600.0f
+#define HEIGHT 900.0f
 
 // A fixed list of instructions that plays the role of instruction memory.
 static const Instruction program[] = {
