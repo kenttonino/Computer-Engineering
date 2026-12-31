@@ -4,6 +4,7 @@
 #include <string.h>
 #include "./position.h"
 #include "./routine.h"
+#include "./animation.h"
 
 #define WIDTH 1600.0f
 #define HEIGHT 900.0f
@@ -20,11 +21,6 @@ static const Instruction program[] = {
 
 // Global state management for this program.
 State state;
-
-/* ---------- drawing ---------- */
-static float text_width(const char *s, float h) {
-    return stb_easy_font_width((char *)s) * h / 8.0f;
-}
 
 /* stb_easy_font emits quads in y-down coordinates, 16 bytes per vertex */
 static void text(float x, float y, float h, int centered, const char *s) {
