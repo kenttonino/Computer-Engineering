@@ -22,12 +22,6 @@ static const Instruction program[] = {
 // Global state management for this program.
 State state;
 
-static void quad(GLenum mode, float x, float y, float w, float h) {
-    glBegin(mode);
-    glVertex2f(x, y); glVertex2f(x+w, y); glVertex2f(x+w, y+h); glVertex2f(x, y+h);
-    glEnd();
-}
-
 static void box(float x, float y, float w, float h, const char *title, int on) {
     if (on) glColor3f(0.10f, 0.20f, 0.30f); else glColor3f(0.04f, 0.04f, 0.06f);
     quad(GL_QUADS, x, y, w, h);

@@ -1,7 +1,9 @@
 #ifndef SRC_COMPUTER_ARCHITECTURE_INSTRUCTION_CYCLE_ANIMATION_H
 #define SRC_COMPUTER_ARCHITECTURE_INSTRUCTION_CYCLE_ANIMATION_H
+#include <GLFW/glfw3.h>
 
 extern float text_width(const char *s, float h);
 extern void text(float x, float y, float h, int centered, const char *s);
+extern void quad(GLenum mode, float x, float y, float w, float h);
 
 #endif
