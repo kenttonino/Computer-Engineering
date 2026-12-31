@@ -1,12 +1,10 @@
 #include <GLFW/glfw3.h>
 #include <stb/stb_easy_font.h>
-#include <math.h>
 #include <stdio.h>
 #include <string.h>
-#include "./types.h"
 #include "./position.h"
-#include "./step.h"
-#include "./path.h"
+#include "./routine.h"
+#include "./animation.h"
 
 #define WIDTH 1600.0f
 #define HEIGHT 900.0f
@@ -23,125 +21,6 @@ static const Instruction program[] = {
 
 // Global state management for this program.
 State state;
-
-/* Build the micro-steps of the instruction at PC, using current state. */
-static void build_instruction(void) {
-  state.playback_multiplier = 1.0f;
-  const Instruction *instruction = &program[state.program_counter];
-  char packet_label_buffer[24];
-  char packet_label_buffer_v2[24];
-  Step *step;
-  state.steps_count = state.step_current_index = 0;
-  state.step_progress = 0;
-
-  step = add_step(FETCH, NONE, 0, 0, "PC sends the instruction address to Instruction Memory", &state.current_instruction_steps[state.steps_count++]);
-  snprintf(packet_label_buffer, sizeof packet_label_buffer, "addr %d", state.program_counter);
-  PATH(step, packet_label_buffer, {400,645}, {1150,645});
-
-  step = add_step(FETCH, SET_INSTRUCTION_REGISTER, 0, state.program_counter, "Instruction travels back into the Instruction Register", &state.current_instruction_steps[state.steps_count++]);
-  PATH(step, instruction->text, {1150,instruction_memory_y(state.program_counter)}, {1070,instruction_memory_y(state.program_counter)}, {1070,560}, {265,560}, {265,510});
-
-  step = add_step(FETCH, INCREMENT_PROGRAM_COUNTER, 0, 0, "PC increments: it now points at the next instruction", &state.current_instruction_steps[state.steps_count++]);
-  PATH(step, "+1", {265,600}, {265,690});
-
-  step = add_step(DECODE, NONE, 0, 0, "Control Unit decodes the opcode and operands", &state.current_instruction_steps[state.steps_count++]);
-  PATH(step, instruction->text, {400,465}, {520,465});
-
-  switch (instruction->operation) {
-  case OPERATION_LOAD:
-    step = add_step(EXECUTE, NONE, 0, 0, "Address goes out to Data Memory", &state.current_instruction_steps[state.steps_count++]);
-    snprintf(packet_label_buffer, sizeof packet_label_buffer, "read [%d]", instruction->b_operand);
-    PATH(step, packet_label_buffer, {780,465}, {1070,465}, {1070,data_memory_y(instruction->b_operand)}, {1150,data_memory_y(instruction->b_operand)});
-    step = add_step(STORE, SET_REGISTER, instruction->a_operand, state.data_memory[instruction->b_operand], "Value is written into a register", &state.current_instruction_steps[state.steps_count++]);
-    snprintf(packet_label_buffer, sizeof packet_label_buffer, "%d", state.data_memory[instruction->b_operand]);
-    PATH(step, packet_label_buffer, {1150,data_memory_y(instruction->b_operand)}, {1070,data_memory_y(instruction->b_operand)}, {1070,130},
-         {460,130}, {460,register_y(instruction->a_operand)}, {400,register_y(instruction->a_operand)});
-    break;
-  case OPERATION_ADD:
-    step = add_step(EXECUTE, NONE, 0, 0, "Register operands feed the ALU", &state.current_instruction_steps[state.steps_count++]);
-    snprintf(packet_label_buffer, sizeof packet_label_buffer, "%d", state.data_memory[instruction->b_operand]);
-    snprintf(packet_label_buffer_v2, sizeof packet_label_buffer_v2, "%d", state.data_memory[instruction->c_operand]);
-    PATH(step, packet_label_buffer, {400,register_y(instruction->b_operand)}, {500,290}, {620,290});
-    PATH(step, packet_label_buffer_v2, {400,register_y(instruction->c_operand)}, {500,210}, {620,210});
-    step = add_step(STORE, SET_REGISTER, instruction->a_operand, state.data_memory[instruction->b_operand] + state.registers[instruction->c_operand],
-                 "ALU result is written back to a register", &state.current_instruction_steps[state.steps_count++]);
-    snprintf(packet_label_buffer, sizeof packet_label_buffer, "%d", state.registers[instruction->b_operand] + state.registers[instruction->c_operand]);
-    PATH(step, packet_label_buffer, {860,250}, {920,250}, {920,130}, {460,130},
-         {460,register_y(instruction->a_operand)}, {400,register_y(instruction->a_operand)});
-    break;
-  case OPERATION_STORE:
-    step = add_step(STORE, SET_MEMORY, instruction->b_operand, state.registers[instruction->a_operand], "Register value is stored into Data Memory", &state.current_instruction_steps[state.steps_count++]);
-    snprintf(packet_label_buffer, sizeof packet_label_buffer, "%d", state.registers[instruction->a_operand]);
-    PATH(step, packet_label_buffer, {400,register_y(instruction->a_operand)}, {460,register_y(instruction->a_operand)}, {460,370},
-         {1070,370}, {1070,data_memory_y(instruction->b_operand)}, {1150,data_memory_y(instruction->b_operand)});
-    break;
-  case OPERATION_OUTPUT:
-    step = add_step(STORE, SET_OUTPUT, 0, state.registers[instruction->a_operand], "Result is sent to an output device", &state.current_instruction_steps[state.steps_count++]);
-    snprintf(packet_label_buffer, sizeof packet_label_buffer, "%d", state.registers[instruction->a_operand]);
-    PATH(step, packet_label_buffer, {400,register_y(instruction->a_operand)}, {460,register_y(instruction->a_operand)}, {460,370},
-         {1070,370}, {1070,120}, {1150,120});
-    break;
-  case OPERATION_HALT:
-    add_step(EXECUTE, HALT, 0, 0, "HALT: the clock stops doing useful work. Press R.", &state.current_instruction_steps[state.steps_count++]);
-    break;
-  }
-}
-
-static void reset(void) {
-  state.program_counter = 0;
-  state.has_output = 0;
-  state.instruction_register[0] = '\0';
-  memset(state.registers, 0, sizeof state.registers);
-  state.data_memory[0] = 5;
-  state.data_memory[1] = 7;
-  state.data_memory[2] = 0;
-  state.data_memory[3] = 0;
-  build_instruction();
-}
-
-static void commit(void) {
-  Step *s = &state.current_instruction_steps[state.step_current_index];
-  switch (s->machine_state_effect) {
-  case SET_INSTRUCTION_REGISTER:  snprintf(state.instruction_register, sizeof state.instruction_register, "%s", program[s->value].text); break;
-  case INCREMENT_PROGRAM_COUNTER: state.program_counter++; break;
-  case SET_REGISTER: state.registers[s->destination] = s->value; break;
-  case SET_MEMORY: state.data_memory[s->destination] = s->value; break;
-  case SET_OUTPUT: state.output_device_value = s->value; state.has_output = 1; break;
-  case HALT:    s->instruction_cycle_phase = HALTED; return;
-  case NONE:    break;
-  }
-  state.step_progress = 0;
-  if (++state.step_current_index < state.steps_count) return;
-  /* build_instruction reads prog[pc]; PC was incremented during fetch */
-  build_instruction();
-}
-
-/* ---------- drawing ---------- */
-static float text_width(const char *s, float h) {
-    return stb_easy_font_width((char *)s) * h / 8.0f;
-}
-
-/* stb_easy_font emits quads in y-down coordinates, 16 bytes per vertex */
-static void text(float x, float y, float h, int centered, const char *s) {
-    static char vbuf[64 * 1024];
-    float k = h / 8.0f;
-    if (centered) x -= text_width(s, h) / 2;
-    int n = stb_easy_font_print(0, 0, (char *)s, NULL, vbuf, sizeof vbuf);
-    glPushMatrix();
-    glTranslatef(x, y + 7 * k, 0);
-    glScalef(k, -k, 1);
-    glEnableClientState(GL_VERTEX_ARRAY);
-    glVertexPointer(2, GL_FLOAT, 16, vbuf);
-    glDrawArrays(GL_QUADS, 0, n * 4);
-    glDisableClientState(GL_VERTEX_ARRAY);
-    glPopMatrix();
-}
-
-static void quad(GLenum mode, float x, float y, float w, float h) {
-    glBegin(mode);
-    glVertex2f(x, y); glVertex2f(x+w, y); glVertex2f(x+w, y+h); glVertex2f(x, y+h);
-    glEnd();
-}
 
 static void box(float x, float y, float w, float h, const char *title, int on) {
     if (on) glColor3f(0.10f, 0.20f, 0.30f); else glColor3f(0.04f, 0.04f, 0.06f);
@@ -264,12 +143,21 @@ static void reshape(int w, int h) {
 
 static void update(float dt) {
   static float hold;
-  if (state.paused || state.current_instruction_steps[state.step_current_index].instruction_cycle_phase == HALTED) return;
-  state.step_progress += dt * state.playback_multiplier / 1.8f;                     /* travel time */
-  if (state.step_progress < 1.0f) return;
+  if (state.paused || state.current_instruction_steps[state.step_current_index].instruction_cycle_phase == HALTED) {
+    return;
+  }
+
+  state.step_progress += dt * state.playback_multiplier / 1.8f;
+  if (state.step_progress < 1.0f) {
+    return;
+  }
+
   state.step_progress = 1.0f;
   hold += dt * state.playback_multiplier;
-  if (hold > 0.6f) { hold = 0; commit(); }
+  if (hold > 0.6f) {
+    hold = 0;
+    state = commit(state, (Instruction *)program);
+  }
 }
 
 static void toggle_fullscreen(GLFWwindow *win) {
@@ -283,16 +171,42 @@ static void toggle_fullscreen(GLFWwindow *win) {
 }
 
 static void key(GLFWwindow *win, int k, int scancode, int action, int mods) {
-  (void)scancode; (void)mods;
-  if (action != GLFW_PRESS) return;
+  (void)scancode;
+  (void)mods;
+
+  if (action != GLFW_PRESS) {
+    return;
+  }
+
   switch (k) {
-  case GLFW_KEY_SPACE: state.paused = !state.paused; break;
-  case GLFW_KEY_N: if (state.current_instruction_steps[state.step_current_index].instruction_cycle_phase != HALTED) commit(); state.paused = 1; break;
-  case GLFW_KEY_EQUAL: case GLFW_KEY_KP_ADD: state.playback_multiplier = fminf(state.playback_multiplier * 1.25f, 5.0f); break;
-  case GLFW_KEY_MINUS: case GLFW_KEY_KP_SUBTRACT: state.playback_multiplier = fmaxf(state.playback_multiplier / 1.25f, 0.2f); break;
-  case GLFW_KEY_R: reset(); break;
-  case GLFW_KEY_F: toggle_fullscreen(win); break;
-  case GLFW_KEY_Q: case GLFW_KEY_ESCAPE: glfwSetWindowShouldClose(win, 1); break;
+    case GLFW_KEY_SPACE:
+      state.paused = !state.paused;
+      break;
+    case GLFW_KEY_N:
+      if (state.current_instruction_steps[state.step_current_index].instruction_cycle_phase != HALTED) {
+        state = commit(state, (Instruction *)program);
+      }
+
+      state.paused = 1;
+      break;
+    case GLFW_KEY_EQUAL:
+    case GLFW_KEY_KP_ADD:
+      state.playback_multiplier = fminf(state.playback_multiplier * 1.25f, 5.0f);
+      break;
+    case GLFW_KEY_MINUS:
+    case GLFW_KEY_KP_SUBTRACT:
+      state.playback_multiplier = fmaxf(state.playback_multiplier / 1.25f, 0.2f);
+      break;
+    case GLFW_KEY_R:
+      state = reset(state, (Instruction *)program);
+      break;
+    case GLFW_KEY_F:
+      toggle_fullscreen(win);
+      break;
+    case GLFW_KEY_Q:
+    case GLFW_KEY_ESCAPE:
+      glfwSetWindowShouldClose(win, 1);
+      break;
   }
 }
 
@@ -308,7 +222,7 @@ void instruction_cycle(void) {
   glfwSetKeyCallback(win, key);
   glClearColor(0, 0, 0, 1);
   glEnable(GL_LINE_SMOOTH);
-  reset();
+  state = reset(state, (Instruction *)program);
 
   double last = glfwGetTime();
   while (!glfwWindowShouldClose(win)) {
