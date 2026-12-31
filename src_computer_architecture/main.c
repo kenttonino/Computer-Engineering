@@ -8,14 +8,14 @@ int main(int argc, char** argv) {
     return 1;
   }
 
-  if (strcmp(argv[1], "--show=") == 0) {
-    printf("Pass --show value, its required. \n");
+  if (strcmp(argv[1], "--animate=") == 0) {
+    printf("Pass --animate value, its required. \n");
     return 1;
   }
 
   // Extract the show argument value.
   char* argument = argv[1];
-  memmove(argument, argument + 7, strlen(argument));
+  memmove(argument, argument + 10, strlen(argument));
 
   // ----------------------------------- //
   //                                     //

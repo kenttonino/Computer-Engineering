@@ -30,7 +30,7 @@ sudo apt install build-essential pkg-config libglfw3-dev libglew-dev mesa-utils 
 
 ```sh
 # Computer Architecture example animation.
-make computer-architecture show=instruction-cycle
+make computer-architecture animate=instruction-cycle
 ```
 
 <br />
