@@ -72,5 +72,27 @@ typedef struct {
   const char *text;
 } Instruction;
 
+typedef struct {
+  // State of the simulated machine.
+  // registers -> R0 to R3
+  // data_memory -> Address 0 to 3
+  // output_device_value -> Number shown on output device.
+  // has_out -> 1 has been output.
+  int program_counter;
+  int registers[4];
+  int data_memory[4];
+  int output_device_value;
+  int has_output;
+
+  // Represent the playback state.
+  // Which steps make up the current instruction, which one is playing, how far along it is, and how fast it runs.
+  char instruction_register[24];
+  Step current_instruction_steps[10];
+  int steps_count;
+  int step_current_index;
+  float step_progress;
+  float playback_multiplier;
+  int paused;
+} State;
 
 #endif

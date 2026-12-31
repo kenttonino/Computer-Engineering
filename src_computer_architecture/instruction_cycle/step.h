@@ -5,7 +5,6 @@
 #include <stdio.h>
 #include <string.h>
 #include "./types.h"
-#include "./variables.h"
 
 // Claims the next free slot in steps.
 extern Step *add_step(
