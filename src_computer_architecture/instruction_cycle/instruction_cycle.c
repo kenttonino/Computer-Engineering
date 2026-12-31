@@ -22,7 +22,6 @@ static const Instruction program[] = {
 };
 
 State state;
-static int output_device_value;
 static int has_output;
 
 // Represent the playback state.
@@ -116,7 +115,7 @@ static void commit(void) {
   case INCREMENT_PROGRAM_COUNTER: state.program_counter++; break;
   case SET_REGISTER: state.registers[s->destination] = s->value; break;
   case SET_MEMORY: state.data_memory[s->destination] = s->value; break;
-  case SET_OUTPUT: output_device_value = s->value; has_output = 1; break;
+  case SET_OUTPUT: state.output_device_value = s->value; has_output = 1; break;
   case HALT:    s->instruction_cycle_phase = HALTED; return;
   case NONE:    break;
   }
@@ -234,7 +233,7 @@ static void display(void) {
     }
     if (has_output) {
         glColor3f(0.4f, 1.0f, 0.5f);
-        snprintf(buf, sizeof buf, "%d", output_device_value);
+        snprintf(buf, sizeof buf, "%d", state.output_device_value);
         text(1335, 95, 46, 1, buf);
     }
 
