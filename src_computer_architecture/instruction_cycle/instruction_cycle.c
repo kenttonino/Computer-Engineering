@@ -25,7 +25,6 @@ State state;
 
 // Represent the playback state.
 // Which steps make up the current instruction, which one is playing, how far along it is, and how fast it runs.
-static Step current_instruction_steps[10];
 static int steps_count;
 static int step_current_index;
 static float step_progress;
@@ -41,55 +40,55 @@ static void build_instruction(void) {
   steps_count = step_current_index = 0;
   step_progress = 0;
 
-  step = add_step(FETCH, NONE, 0, 0, "PC sends the instruction address to Instruction Memory", &current_instruction_steps[steps_count++]);
+  step = add_step(FETCH, NONE, 0, 0, "PC sends the instruction address to Instruction Memory", &state.current_instruction_steps[steps_count++]);
   snprintf(packet_label_buffer, sizeof packet_label_buffer, "addr %d", state.program_counter);
   PATH(step, packet_label_buffer, {400,645}, {1150,645});
 
-  step = add_step(FETCH, SET_INSTRUCTION_REGISTER, 0, state.program_counter, "Instruction travels back into the Instruction Register", &current_instruction_steps[steps_count++]);
+  step = add_step(FETCH, SET_INSTRUCTION_REGISTER, 0, state.program_counter, "Instruction travels back into the Instruction Register", &state.current_instruction_steps[steps_count++]);
   PATH(step, instruction->text, {1150,instruction_memory_y(state.program_counter)}, {1070,instruction_memory_y(state.program_counter)}, {1070,560}, {265,560}, {265,510});
 
-  step = add_step(FETCH, INCREMENT_PROGRAM_COUNTER, 0, 0, "PC increments: it now points at the next instruction", &current_instruction_steps[steps_count++]);
+  step = add_step(FETCH, INCREMENT_PROGRAM_COUNTER, 0, 0, "PC increments: it now points at the next instruction", &state.current_instruction_steps[steps_count++]);
   PATH(step, "+1", {265,600}, {265,690});
 
-  step = add_step(DECODE, NONE, 0, 0, "Control Unit decodes the opcode and operands", &current_instruction_steps[steps_count++]);
+  step = add_step(DECODE, NONE, 0, 0, "Control Unit decodes the opcode and operands", &state.current_instruction_steps[steps_count++]);
   PATH(step, instruction->text, {400,465}, {520,465});
 
   switch (instruction->operation) {
   case OPERATION_LOAD:
-    step = add_step(EXECUTE, NONE, 0, 0, "Address goes out to Data Memory", &current_instruction_steps[steps_count++]);
+    step = add_step(EXECUTE, NONE, 0, 0, "Address goes out to Data Memory", &state.current_instruction_steps[steps_count++]);
     snprintf(packet_label_buffer, sizeof packet_label_buffer, "read [%d]", instruction->b_operand);
     PATH(step, packet_label_buffer, {780,465}, {1070,465}, {1070,data_memory_y(instruction->b_operand)}, {1150,data_memory_y(instruction->b_operand)});
-    step = add_step(STORE, SET_REGISTER, instruction->a_operand, state.data_memory[instruction->b_operand], "Value is written into a register", &current_instruction_steps[steps_count++]);
+    step = add_step(STORE, SET_REGISTER, instruction->a_operand, state.data_memory[instruction->b_operand], "Value is written into a register", &state.current_instruction_steps[steps_count++]);
     snprintf(packet_label_buffer, sizeof packet_label_buffer, "%d", state.data_memory[instruction->b_operand]);
     PATH(step, packet_label_buffer, {1150,data_memory_y(instruction->b_operand)}, {1070,data_memory_y(instruction->b_operand)}, {1070,130},
          {460,130}, {460,register_y(instruction->a_operand)}, {400,register_y(instruction->a_operand)});
     break;
   case OPERATION_ADD:
-    step = add_step(EXECUTE, NONE, 0, 0, "Register operands feed the ALU", &current_instruction_steps[steps_count++]);
+    step = add_step(EXECUTE, NONE, 0, 0, "Register operands feed the ALU", &state.current_instruction_steps[steps_count++]);
     snprintf(packet_label_buffer, sizeof packet_label_buffer, "%d", state.data_memory[instruction->b_operand]);
     snprintf(packet_label_buffer_v2, sizeof packet_label_buffer_v2, "%d", state.data_memory[instruction->c_operand]);
     PATH(step, packet_label_buffer, {400,register_y(instruction->b_operand)}, {500,290}, {620,290});
     PATH(step, packet_label_buffer_v2, {400,register_y(instruction->c_operand)}, {500,210}, {620,210});
     step = add_step(STORE, SET_REGISTER, instruction->a_operand, state.data_memory[instruction->b_operand] + state.registers[instruction->c_operand],
-                 "ALU result is written back to a register", &current_instruction_steps[steps_count++]);
+                 "ALU result is written back to a register", &state.current_instruction_steps[steps_count++]);
     snprintf(packet_label_buffer, sizeof packet_label_buffer, "%d", state.registers[instruction->b_operand] + state.registers[instruction->c_operand]);
     PATH(step, packet_label_buffer, {860,250}, {920,250}, {920,130}, {460,130},
          {460,register_y(instruction->a_operand)}, {400,register_y(instruction->a_operand)});
     break;
   case OPERATION_STORE:
-    step = add_step(STORE, SET_MEMORY, instruction->b_operand, state.registers[instruction->a_operand], "Register value is stored into Data Memory", &current_instruction_steps[steps_count++]);
+    step = add_step(STORE, SET_MEMORY, instruction->b_operand, state.registers[instruction->a_operand], "Register value is stored into Data Memory", &state.current_instruction_steps[steps_count++]);
     snprintf(packet_label_buffer, sizeof packet_label_buffer, "%d", state.registers[instruction->a_operand]);
     PATH(step, packet_label_buffer, {400,register_y(instruction->a_operand)}, {460,register_y(instruction->a_operand)}, {460,370},
          {1070,370}, {1070,data_memory_y(instruction->b_operand)}, {1150,data_memory_y(instruction->b_operand)});
     break;
   case OPERATION_OUTPUT:
-    step = add_step(STORE, SET_OUTPUT, 0, state.registers[instruction->a_operand], "Result is sent to an output device", &current_instruction_steps[steps_count++]);
+    step = add_step(STORE, SET_OUTPUT, 0, state.registers[instruction->a_operand], "Result is sent to an output device", &state.current_instruction_steps[steps_count++]);
     snprintf(packet_label_buffer, sizeof packet_label_buffer, "%d", state.registers[instruction->a_operand]);
     PATH(step, packet_label_buffer, {400,register_y(instruction->a_operand)}, {460,register_y(instruction->a_operand)}, {460,370},
          {1070,370}, {1070,120}, {1150,120});
     break;
   case OPERATION_HALT:
-    add_step(EXECUTE, HALT, 0, 0, "HALT: the clock stops doing useful work. Press R.", &current_instruction_steps[steps_count++]);
+    add_step(EXECUTE, HALT, 0, 0, "HALT: the clock stops doing useful work. Press R.", &state.current_instruction_steps[steps_count++]);
     break;
   }
 }
@@ -107,7 +106,7 @@ static void reset(void) {
 }
 
 static void commit(void) {
-  Step *s = &current_instruction_steps[step_current_index];
+  Step *s = &state.current_instruction_steps[step_current_index];
   switch (s->machine_state_effect) {
   case SET_INSTRUCTION_REGISTER:  snprintf(state.instruction_register, sizeof state.instruction_register, "%s", program[s->value].text); break;
   case INCREMENT_PROGRAM_COUNTER: state.program_counter++; break;
@@ -181,7 +180,7 @@ static Point along(const Path *path, float f) {
 }
 
 static void display(void) {
-    const Step *s = &current_instruction_steps[step_current_index];
+    const Step *s = &state.current_instruction_steps[step_current_index];
     InstructionCyclePhase instruction_cycle_phase = s->instruction_cycle_phase;
     const Instruction *in = &program[s->machine_state_effect == INCREMENT_PROGRAM_COUNTER || instruction_cycle_phase == FETCH ? state.program_counter : state.program_counter - 1];
     char buf[64];
@@ -271,7 +270,7 @@ static void reshape(int w, int h) {
 
 static void update(float dt) {
     static float hold;
-    if (paused || current_instruction_steps[step_current_index].instruction_cycle_phase == HALTED) return;
+    if (paused || state.current_instruction_steps[step_current_index].instruction_cycle_phase == HALTED) return;
     step_progress += dt * playback_multiplier / 1.8f;                     /* travel time */
     if (step_progress < 1.0f) return;
     step_progress = 1.0f;
@@ -294,7 +293,7 @@ static void key(GLFWwindow *win, int k, int scancode, int action, int mods) {
     if (action != GLFW_PRESS) return;
     switch (k) {
     case GLFW_KEY_SPACE: paused = !paused; break;
-    case GLFW_KEY_N: if (current_instruction_steps[step_current_index].instruction_cycle_phase != HALTED) commit(); paused = 1; break;
+    case GLFW_KEY_N: if (state.current_instruction_steps[step_current_index].instruction_cycle_phase != HALTED) commit(); paused = 1; break;
     case GLFW_KEY_EQUAL: case GLFW_KEY_KP_ADD: playback_multiplier = fminf(playback_multiplier * 1.25f, 5.0f); break;
     case GLFW_KEY_MINUS: case GLFW_KEY_KP_SUBTRACT: playback_multiplier = fmaxf(playback_multiplier / 1.25f, 0.2f); break;
     case GLFW_KEY_R: reset(); break;
