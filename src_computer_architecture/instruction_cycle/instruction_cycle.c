@@ -21,18 +21,6 @@ static const Instruction program[] = {
 // Global state management for this program.
 State state;
 
-static void reset(void) {
-  state.program_counter = 0;
-  state.has_output = 0;
-  state.instruction_register[0] = '\0';
-  memset(state.registers, 0, sizeof state.registers);
-  state.data_memory[0] = 5;
-  state.data_memory[1] = 7;
-  state.data_memory[2] = 0;
-  state.data_memory[3] = 0;
-  state = build_instruction(state, (Instruction *)program);
-}
-
 static void commit(void) {
   Step *s = &state.current_instruction_steps[state.step_current_index];
   switch (s->machine_state_effect) {
@@ -224,7 +212,7 @@ static void key(GLFWwindow *win, int k, int scancode, int action, int mods) {
   case GLFW_KEY_N: if (state.current_instruction_steps[state.step_current_index].instruction_cycle_phase != HALTED) commit(); state.paused = 1; break;
   case GLFW_KEY_EQUAL: case GLFW_KEY_KP_ADD: state.playback_multiplier = fminf(state.playback_multiplier * 1.25f, 5.0f); break;
   case GLFW_KEY_MINUS: case GLFW_KEY_KP_SUBTRACT: state.playback_multiplier = fmaxf(state.playback_multiplier / 1.25f, 0.2f); break;
-  case GLFW_KEY_R: reset(); break;
+  case GLFW_KEY_R: state = reset(state, (Instruction *)program); break;
   case GLFW_KEY_F: toggle_fullscreen(win); break;
   case GLFW_KEY_Q: case GLFW_KEY_ESCAPE: glfwSetWindowShouldClose(win, 1); break;
   }
@@ -242,7 +230,7 @@ void instruction_cycle(void) {
   glfwSetKeyCallback(win, key);
   glClearColor(0, 0, 0, 1);
   glEnable(GL_LINE_SMOOTH);
-  reset();
+  state = reset(state, (Instruction *)program);
 
   double last = glfwGetTime();
   while (!glfwWindowShouldClose(win)) {

@@ -3,5 +3,6 @@
 #include "./types.h"
 
 extern State build_instruction(State state, Instruction program[]);
+extern State reset(State state, Instruction program[]);
 
 #endif

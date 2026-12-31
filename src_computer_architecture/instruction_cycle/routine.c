@@ -67,3 +67,16 @@ State build_instruction(State state, Instruction program[]) {
 
   return state;
 }
+
+State reset(State state, Instruction program[]) {
+  state.program_counter = 0;
+  state.has_output = 0;
+  state.instruction_register[0] = '\0';
+  memset(state.registers, 0, sizeof state.registers);
+  state.data_memory[0] = 5;
+  state.data_memory[1] = 7;
+  state.data_memory[2] = 0;
+  state.data_memory[3] = 0;
+  state = build_instruction(state, (Instruction *)program);
+  return state;
+}
