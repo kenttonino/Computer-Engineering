@@ -25,7 +25,6 @@ State state;
 
 // Represent the playback state.
 // Which steps make up the current instruction, which one is playing, how far along it is, and how fast it runs.
-static char instruction_register[24];
 static Step current_instruction_steps[10];
 static int steps_count;
 static int step_current_index;
@@ -98,7 +97,7 @@ static void build_instruction(void) {
 static void reset(void) {
   state.program_counter = 0;
   state.has_output = 0;
-  instruction_register[0] = '\0';
+  state.instruction_register[0] = '\0';
   memset(state.registers, 0, sizeof state.registers);
   state.data_memory[0] = 5;
   state.data_memory[1] = 7;
@@ -110,7 +109,7 @@ static void reset(void) {
 static void commit(void) {
   Step *s = &current_instruction_steps[step_current_index];
   switch (s->machine_state_effect) {
-  case SET_INSTRUCTION_REGISTER:  snprintf(instruction_register, sizeof instruction_register, "%s", program[s->value].text); break;
+  case SET_INSTRUCTION_REGISTER:  snprintf(state.instruction_register, sizeof state.instruction_register, "%s", program[s->value].text); break;
   case INCREMENT_PROGRAM_COUNTER: state.program_counter++; break;
   case SET_REGISTER: state.registers[s->destination] = s->value; break;
   case SET_MEMORY: state.data_memory[s->destination] = s->value; break;
@@ -213,7 +212,7 @@ static void display(void) {
     glColor3f(1, 1, 1);
     snprintf(buf, sizeof buf, "%d", state.program_counter);
     text(265, 630, 30, 1, buf);
-    text(265, 455, 22, 1, instruction_register[0] ? instruction_register : "----");
+    text(265, 455, 22, 1, state.instruction_register[0] ? state.instruction_register : "----");
     if (instruction_cycle_phase == DECODE || instruction_cycle_phase == EXECUTE || instruction_cycle_phase == STORE) {
         static const char *ops[] = {"op: LOAD", "op: ADD", "op: STORE", "op: OUT", "op: HALT"};
         text(650, 455, 22, 1, ops[in->operation]);
