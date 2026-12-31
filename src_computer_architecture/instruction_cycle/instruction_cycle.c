@@ -25,7 +25,6 @@ State state;
 
 // Represent the playback state.
 // Which steps make up the current instruction, which one is playing, how far along it is, and how fast it runs.
-static int step_current_index;
 static float step_progress;
 static float playback_multiplier = 1.0f;
 static int paused;
@@ -36,7 +35,7 @@ static void build_instruction(void) {
   char packet_label_buffer[24];
   char packet_label_buffer_v2[24];
   Step *step;
-  state.steps_count = step_current_index = 0;
+  state.steps_count = state.step_current_index = 0;
   step_progress = 0;
 
   step = add_step(FETCH, NONE, 0, 0, "PC sends the instruction address to Instruction Memory", &state.current_instruction_steps[state.steps_count++]);
@@ -105,7 +104,7 @@ static void reset(void) {
 }
 
 static void commit(void) {
-  Step *s = &state.current_instruction_steps[step_current_index];
+  Step *s = &state.current_instruction_steps[state.step_current_index];
   switch (s->machine_state_effect) {
   case SET_INSTRUCTION_REGISTER:  snprintf(state.instruction_register, sizeof state.instruction_register, "%s", program[s->value].text); break;
   case INCREMENT_PROGRAM_COUNTER: state.program_counter++; break;
@@ -116,7 +115,7 @@ static void commit(void) {
   case NONE:    break;
   }
   step_progress = 0;
-  if (++step_current_index < state.steps_count) return;
+  if (++state.step_current_index < state.steps_count) return;
   /* build_instruction reads prog[pc]; PC was incremented during fetch */
   build_instruction();
 }
@@ -179,7 +178,7 @@ static Point along(const Path *path, float f) {
 }
 
 static void display(void) {
-    const Step *s = &state.current_instruction_steps[step_current_index];
+    const Step *s = &state.current_instruction_steps[state.step_current_index];
     InstructionCyclePhase instruction_cycle_phase = s->instruction_cycle_phase;
     const Instruction *in = &program[s->machine_state_effect == INCREMENT_PROGRAM_COUNTER || instruction_cycle_phase == FETCH ? state.program_counter : state.program_counter - 1];
     char buf[64];
@@ -269,7 +268,7 @@ static void reshape(int w, int h) {
 
 static void update(float dt) {
     static float hold;
-    if (paused || state.current_instruction_steps[step_current_index].instruction_cycle_phase == HALTED) return;
+    if (paused || state.current_instruction_steps[state.step_current_index].instruction_cycle_phase == HALTED) return;
     step_progress += dt * playback_multiplier / 1.8f;                     /* travel time */
     if (step_progress < 1.0f) return;
     step_progress = 1.0f;
@@ -292,7 +291,7 @@ static void key(GLFWwindow *win, int k, int scancode, int action, int mods) {
     if (action != GLFW_PRESS) return;
     switch (k) {
     case GLFW_KEY_SPACE: paused = !paused; break;
-    case GLFW_KEY_N: if (state.current_instruction_steps[step_current_index].instruction_cycle_phase != HALTED) commit(); paused = 1; break;
+    case GLFW_KEY_N: if (state.current_instruction_steps[state.step_current_index].instruction_cycle_phase != HALTED) commit(); paused = 1; break;
     case GLFW_KEY_EQUAL: case GLFW_KEY_KP_ADD: playback_multiplier = fminf(playback_multiplier * 1.25f, 5.0f); break;
     case GLFW_KEY_MINUS: case GLFW_KEY_KP_SUBTRACT: playback_multiplier = fmaxf(playback_multiplier / 1.25f, 0.2f); break;
     case GLFW_KEY_R: reset(); break;
