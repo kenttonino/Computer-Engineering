@@ -13,16 +13,15 @@
 
 // A fixed list of instructions that plays the role of instruction memory.
 static const Instruction program[] = {
-    { OPERATION_LOAD, 0, 0, 0, "LOAD R0, [0]" },
-    { OPERATION_LOAD, 1, 1, 0, "LOAD R1, [1]" },
-    { OPERATION_ADD,  2, 0, 1, "ADD R2, R0, R1" },
-    { OPERATION_STORE, 2, 2, 0, "STORE [2], R2" },
-    { OPERATION_OUTPUT, 2, 0, 0, "OUT R2" },
-    { OPERATION_HALT, 0, 0, 0, "HALT" },
+  { OPERATION_LOAD, 0, 0, 0, "LOAD R0, [0]" },
+  { OPERATION_LOAD, 1, 1, 0, "LOAD R1, [1]" },
+  { OPERATION_ADD,  2, 0, 1, "ADD R2, R0, R1" },
+  { OPERATION_STORE, 2, 2, 0, "STORE [2], R2" },
+  { OPERATION_OUTPUT, 2, 0, 0, "OUT R2" },
+  { OPERATION_HALT, 0, 0, 0, "HALT" },
 };
 
 State state;
-static int data_memory[4];
 static int output_device_value;
 static int has_output;
 
@@ -63,18 +62,18 @@ static void build_instruction(void) {
     step = add_step(EXECUTE, NONE, 0, 0, "Address goes out to Data Memory", &current_instruction_steps[steps_count++]);
     snprintf(packet_label_buffer, sizeof packet_label_buffer, "read [%d]", instruction->b_operand);
     PATH(step, packet_label_buffer, {780,465}, {1070,465}, {1070,data_memory_y(instruction->b_operand)}, {1150,data_memory_y(instruction->b_operand)});
-    step = add_step(STORE, SET_REGISTER, instruction->a_operand, data_memory[instruction->b_operand], "Value is written into a register", &current_instruction_steps[steps_count++]);
-    snprintf(packet_label_buffer, sizeof packet_label_buffer, "%d", data_memory[instruction->b_operand]);
+    step = add_step(STORE, SET_REGISTER, instruction->a_operand, state.data_memory[instruction->b_operand], "Value is written into a register", &current_instruction_steps[steps_count++]);
+    snprintf(packet_label_buffer, sizeof packet_label_buffer, "%d", state.data_memory[instruction->b_operand]);
     PATH(step, packet_label_buffer, {1150,data_memory_y(instruction->b_operand)}, {1070,data_memory_y(instruction->b_operand)}, {1070,130},
          {460,130}, {460,register_y(instruction->a_operand)}, {400,register_y(instruction->a_operand)});
     break;
   case OPERATION_ADD:
     step = add_step(EXECUTE, NONE, 0, 0, "Register operands feed the ALU", &current_instruction_steps[steps_count++]);
-    snprintf(packet_label_buffer, sizeof packet_label_buffer, "%d", data_memory[instruction->b_operand]);
-    snprintf(packet_label_buffer_v2, sizeof packet_label_buffer_v2, "%d", data_memory[instruction->c_operand]);
+    snprintf(packet_label_buffer, sizeof packet_label_buffer, "%d", state.data_memory[instruction->b_operand]);
+    snprintf(packet_label_buffer_v2, sizeof packet_label_buffer_v2, "%d", state.data_memory[instruction->c_operand]);
     PATH(step, packet_label_buffer, {400,register_y(instruction->b_operand)}, {500,290}, {620,290});
     PATH(step, packet_label_buffer_v2, {400,register_y(instruction->c_operand)}, {500,210}, {620,210});
-    step = add_step(STORE, SET_REGISTER, instruction->a_operand, data_memory[instruction->b_operand] + state.registers[instruction->c_operand],
+    step = add_step(STORE, SET_REGISTER, instruction->a_operand, state.data_memory[instruction->b_operand] + state.registers[instruction->c_operand],
                  "ALU result is written back to a register", &current_instruction_steps[steps_count++]);
     snprintf(packet_label_buffer, sizeof packet_label_buffer, "%d", state.registers[instruction->b_operand] + state.registers[instruction->c_operand]);
     PATH(step, packet_label_buffer, {860,250}, {920,250}, {920,130}, {460,130},
@@ -103,7 +102,10 @@ static void reset(void) {
   has_output = 0;
   instruction_register[0] = '\0';
   memset(state.registers, 0, sizeof state.registers);
-  data_memory[0] = 5; data_memory[1] = 7; data_memory[2] = 0; data_memory[3] = 0;
+  state.data_memory[0] = 5;
+  state.data_memory[1] = 7;
+  state.data_memory[2] = 0;
+  state.data_memory[3] = 0;
   build_instruction();
 }
 
@@ -113,7 +115,7 @@ static void commit(void) {
   case SET_INSTRUCTION_REGISTER:  snprintf(instruction_register, sizeof instruction_register, "%s", program[s->value].text); break;
   case INCREMENT_PROGRAM_COUNTER: state.program_counter++; break;
   case SET_REGISTER: state.registers[s->destination] = s->value; break;
-  case SET_MEMORY: data_memory[s->destination] = s->value; break;
+  case SET_MEMORY: state.data_memory[s->destination] = s->value; break;
   case SET_OUTPUT: output_device_value = s->value; has_output = 1; break;
   case HALT:    s->instruction_cycle_phase = HALTED; return;
   case NONE:    break;
@@ -221,7 +223,7 @@ static void display(void) {
     for (int i = 0; i < 4; i++) {
         snprintf(buf, sizeof buf, "R%d = %d", i, state.registers[i]);
         text(200, register_y(i) - 9, 20, 0, buf);
-        snprintf(buf, sizeof buf, "[%d]  %d", i, data_memory[i]);
+        snprintf(buf, sizeof buf, "[%d]  %d", i, state.data_memory[i]);
         text(1180, data_memory_y(i) - 9, 20, 0, buf);
     }
     text(740, 240, 40, 1, "+");
