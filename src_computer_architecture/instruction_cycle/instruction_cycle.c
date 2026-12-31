@@ -25,7 +25,6 @@ State state;
 
 // Represent the playback state.
 // Which steps make up the current instruction, which one is playing, how far along it is, and how fast it runs.
-static float step_progress;
 static float playback_multiplier = 1.0f;
 static int paused;
 
@@ -36,7 +35,7 @@ static void build_instruction(void) {
   char packet_label_buffer_v2[24];
   Step *step;
   state.steps_count = state.step_current_index = 0;
-  step_progress = 0;
+  state.step_progress = 0;
 
   step = add_step(FETCH, NONE, 0, 0, "PC sends the instruction address to Instruction Memory", &state.current_instruction_steps[state.steps_count++]);
   snprintf(packet_label_buffer, sizeof packet_label_buffer, "addr %d", state.program_counter);
@@ -114,7 +113,7 @@ static void commit(void) {
   case HALT:    s->instruction_cycle_phase = HALTED; return;
   case NONE:    break;
   }
-  step_progress = 0;
+  state.step_progress = 0;
   if (++state.step_current_index < state.steps_count) return;
   /* build_instruction reads prog[pc]; PC was incremented during fetch */
   build_instruction();
@@ -233,7 +232,7 @@ static void display(void) {
     }
 
     /* data in flight */
-    float f = step_progress * step_progress * (3 - 2 * step_progress); /* smoothstep */
+    float f = state.step_progress * state.step_progress * (3 - 2 * state.step_progress); /* smoothstep */
     for (int i = 0; i < s->path_count; i++) {
         const Path *path = &s->path[i];
         glColor3f(0.2f, 0.5f, 0.7f);
@@ -269,9 +268,9 @@ static void reshape(int w, int h) {
 static void update(float dt) {
     static float hold;
     if (paused || state.current_instruction_steps[state.step_current_index].instruction_cycle_phase == HALTED) return;
-    step_progress += dt * playback_multiplier / 1.8f;                     /* travel time */
-    if (step_progress < 1.0f) return;
-    step_progress = 1.0f;
+    state.step_progress += dt * playback_multiplier / 1.8f;                     /* travel time */
+    if (state.step_progress < 1.0f) return;
+    state.step_progress = 1.0f;
     hold += dt * playback_multiplier;
     if (hold > 0.6f) { hold = 0; commit(); }
 }
