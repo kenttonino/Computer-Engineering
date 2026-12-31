@@ -1,6 +1,6 @@
 #include <stdio.h>
 #include <string.h>
-#include "./instruction-cycle/instruction-cycle.h"
+#include "./instruction_cycle/instruction_cycle.h"
 
 int main(int argc, char** argv) {
   if (argc == 1) {
