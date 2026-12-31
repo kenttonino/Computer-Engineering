@@ -21,11 +21,8 @@ static const Instruction program[] = {
   { OPERATION_HALT, 0, 0, 0, "HALT" },
 };
 
+// Global state management for this program.
 State state;
-
-// Represent the playback state.
-// Which steps make up the current instruction, which one is playing, how far along it is, and how fast it runs.
-static int paused;
 
 /* Build the micro-steps of the instruction at PC, using current state. */
 static void build_instruction(void) {
@@ -267,7 +264,7 @@ static void reshape(int w, int h) {
 
 static void update(float dt) {
     static float hold;
-    if (paused || state.current_instruction_steps[state.step_current_index].instruction_cycle_phase == HALTED) return;
+    if (state.paused || state.current_instruction_steps[state.step_current_index].instruction_cycle_phase == HALTED) return;
     state.step_progress += dt * state.playback_multiplier / 1.8f;                     /* travel time */
     if (state.step_progress < 1.0f) return;
     state.step_progress = 1.0f;
@@ -289,8 +286,8 @@ static void key(GLFWwindow *win, int k, int scancode, int action, int mods) {
     (void)scancode; (void)mods;
     if (action != GLFW_PRESS) return;
     switch (k) {
-    case GLFW_KEY_SPACE: paused = !paused; break;
-    case GLFW_KEY_N: if (state.current_instruction_steps[state.step_current_index].instruction_cycle_phase != HALTED) commit(); paused = 1; break;
+    case GLFW_KEY_SPACE: state.paused = !state.paused; break;
+    case GLFW_KEY_N: if (state.current_instruction_steps[state.step_current_index].instruction_cycle_phase != HALTED) commit(); state.paused = 1; break;
     case GLFW_KEY_EQUAL: case GLFW_KEY_KP_ADD: state.playback_multiplier = fminf(state.playback_multiplier * 1.25f, 5.0f); break;
     case GLFW_KEY_MINUS: case GLFW_KEY_KP_SUBTRACT: state.playback_multiplier = fmaxf(state.playback_multiplier / 1.25f, 0.2f); break;
     case GLFW_KEY_R: reset(); break;
