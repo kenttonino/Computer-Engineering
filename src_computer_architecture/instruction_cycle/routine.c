@@ -80,3 +80,38 @@ State reset(State state, Instruction program[]) {
   state = build_instruction(state, (Instruction *)program);
   return state;
 }
+
+State commit(State state, Instruction program[]) {
+  Step *s = &state.current_instruction_steps[state.step_current_index];
+  switch (s->machine_state_effect) {
+    case SET_INSTRUCTION_REGISTER:
+      snprintf(state.instruction_register, sizeof state.instruction_register, "%s", program[s->value].text);
+      break;
+    case INCREMENT_PROGRAM_COUNTER:
+      state.program_counter++;
+      break;
+    case SET_REGISTER:
+      state.registers[s->destination] = s->value;
+      break;
+    case SET_MEMORY:
+      state.data_memory[s->destination] = s->value;
+      break;
+    case SET_OUTPUT:
+      state.output_device_value = s->value;
+      state.has_output = 1;
+      break;
+    case HALT:
+      s->instruction_cycle_phase = HALTED;
+      return state;
+    case NONE:
+      break;
+  }
+
+  state.step_progress = 0;
+  if (++state.step_current_index < state.steps_count) {
+    return state;
+  }
+
+  state = build_instruction(state, (Instruction *) program);
+  return state;
+}

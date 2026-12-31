@@ -21,23 +21,6 @@ static const Instruction program[] = {
 // Global state management for this program.
 State state;
 
-static void commit(void) {
-  Step *s = &state.current_instruction_steps[state.step_current_index];
-  switch (s->machine_state_effect) {
-  case SET_INSTRUCTION_REGISTER:  snprintf(state.instruction_register, sizeof state.instruction_register, "%s", program[s->value].text); break;
-  case INCREMENT_PROGRAM_COUNTER: state.program_counter++; break;
-  case SET_REGISTER: state.registers[s->destination] = s->value; break;
-  case SET_MEMORY: state.data_memory[s->destination] = s->value; break;
-  case SET_OUTPUT: state.output_device_value = s->value; state.has_output = 1; break;
-  case HALT:    s->instruction_cycle_phase = HALTED; return;
-  case NONE:    break;
-  }
-  state.step_progress = 0;
-  if (++state.step_current_index < state.steps_count) return;
-  /* build_instruction reads prog[pc]; PC was incremented during fetch */
-  state = build_instruction(state, (Instruction *) program);
-}
-
 /* ---------- drawing ---------- */
 static float text_width(const char *s, float h) {
     return stb_easy_font_width((char *)s) * h / 8.0f;
@@ -186,12 +169,21 @@ static void reshape(int w, int h) {
 
 static void update(float dt) {
   static float hold;
-  if (state.paused || state.current_instruction_steps[state.step_current_index].instruction_cycle_phase == HALTED) return;
-  state.step_progress += dt * state.playback_multiplier / 1.8f;                     /* travel time */
-  if (state.step_progress < 1.0f) return;
+  if (state.paused || state.current_instruction_steps[state.step_current_index].instruction_cycle_phase == HALTED) {
+    return;
+  }
+
+  state.step_progress += dt * state.playback_multiplier / 1.8f;
+  if (state.step_progress < 1.0f) {
+    return;
+  }
+
   state.step_progress = 1.0f;
   hold += dt * state.playback_multiplier;
-  if (hold > 0.6f) { hold = 0; commit(); }
+  if (hold > 0.6f) {
+    hold = 0;
+    state = commit(state, (Instruction *)program);
+  }
 }
 
 static void toggle_fullscreen(GLFWwindow *win) {
@@ -205,16 +197,42 @@ static void toggle_fullscreen(GLFWwindow *win) {
 }
 
 static void key(GLFWwindow *win, int k, int scancode, int action, int mods) {
-  (void)scancode; (void)mods;
-  if (action != GLFW_PRESS) return;
+  (void)scancode;
+  (void)mods;
+
+  if (action != GLFW_PRESS) {
+    return;
+  }
+
   switch (k) {
-  case GLFW_KEY_SPACE: state.paused = !state.paused; break;
-  case GLFW_KEY_N: if (state.current_instruction_steps[state.step_current_index].instruction_cycle_phase != HALTED) commit(); state.paused = 1; break;
-  case GLFW_KEY_EQUAL: case GLFW_KEY_KP_ADD: state.playback_multiplier = fminf(state.playback_multiplier * 1.25f, 5.0f); break;
-  case GLFW_KEY_MINUS: case GLFW_KEY_KP_SUBTRACT: state.playback_multiplier = fmaxf(state.playback_multiplier / 1.25f, 0.2f); break;
-  case GLFW_KEY_R: state = reset(state, (Instruction *)program); break;
-  case GLFW_KEY_F: toggle_fullscreen(win); break;
-  case GLFW_KEY_Q: case GLFW_KEY_ESCAPE: glfwSetWindowShouldClose(win, 1); break;
+    case GLFW_KEY_SPACE:
+      state.paused = !state.paused;
+      break;
+    case GLFW_KEY_N:
+      if (state.current_instruction_steps[state.step_current_index].instruction_cycle_phase != HALTED) {
+        state = commit(state, (Instruction *)program);
+      }
+
+      state.paused = 1;
+      break;
+    case GLFW_KEY_EQUAL:
+    case GLFW_KEY_KP_ADD:
+      state.playback_multiplier = fminf(state.playback_multiplier * 1.25f, 5.0f);
+      break;
+    case GLFW_KEY_MINUS:
+    case GLFW_KEY_KP_SUBTRACT:
+      state.playback_multiplier = fmaxf(state.playback_multiplier / 1.25f, 0.2f);
+      break;
+    case GLFW_KEY_R:
+      state = reset(state, (Instruction *)program);
+      break;
+    case GLFW_KEY_F:
+      toggle_fullscreen(win);
+      break;
+    case GLFW_KEY_Q:
+    case GLFW_KEY_ESCAPE:
+      glfwSetWindowShouldClose(win, 1);
+      break;
   }
 }
 
