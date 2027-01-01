@@ -23,22 +23,6 @@ static const Instruction program[] = {
 State state;
 
 
-/* point at fraction f of the polyline's length */
-static Point along(const Path *path, float f) {
-    float total = 0;
-    for (int i = 1; i < path->count; i++)
-        total += hypotf(path->point[i].x - path->point[i-1].x, path->point[i].y - path->point[i-1].y);
-    float d = f * total;
-    for (int i = 1; i < path->count; i++) {
-        float dx = path->point[i].x - path->point[i-1].x, dy = path->point[i].y - path->point[i-1].y;
-        float len = hypotf(dx, dy);
-        if (d <= len && len > 0)
-            return (Point){path->point[i-1].x + dx*d/len, path->point[i-1].y + dy*d/len};
-        d -= len;
-    }
-    return path->point[path->count - 1];
-}
-
 static void display(void) {
   const Step *s = &state.current_instruction_steps[state.step_current_index];
   InstructionCyclePhase instruction_cycle_phase = s->instruction_cycle_phase;
