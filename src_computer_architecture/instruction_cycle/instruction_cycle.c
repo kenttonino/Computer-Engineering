@@ -22,11 +22,6 @@ static const Instruction program[] = {
 // Global state management for this program.
 State state;
 
-static void polyline(const Point *p, int n) {
-    glBegin(GL_LINE_STRIP);
-    for (int i = 0; i < n; i++) glVertex2f(p[i].x, p[i].y);
-    glEnd();
-}
 
 /* point at fraction f of the polyline's length */
 static Point along(const Path *path, float f) {

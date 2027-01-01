@@ -1,5 +1,6 @@
 #include <GLFW/glfw3.h>
 #include <stb/stb_easy_font.h>
+#include "./types.h"
 
 // The drawing part of text.
 float text_width(const char *s, float h) {
@@ -49,4 +50,13 @@ void box(float x, float y, float w, float h, const char *title, int on) {
 
   quad(GL_LINE_LOOP, x, y, w, h);
   text(x + w/2, y + h + 8, 15, 1, title);
+}
+
+void polyline(const Point *p, int n) {
+  glBegin(GL_LINE_STRIP);
+  for (int i = 0; i < n; i++) {
+    glVertex2f(p[i].x, p[i].y);
+  }
+
+  glEnd();
 }
