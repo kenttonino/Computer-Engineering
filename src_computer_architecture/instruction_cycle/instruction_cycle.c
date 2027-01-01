@@ -21,16 +21,6 @@ static const Instruction program[] = {
 // Global state management for this program.
 State state;
 
-static void toggle_fullscreen(GLFWwindow *win) {
-  if (glfwGetWindowMonitor(win)) {
-    glfwSetWindowMonitor(win, NULL, 100, 100, 1280, 720, 0);
-  } else {
-    GLFWmonitor *m = glfwGetPrimaryMonitor();
-    const GLFWvidmode *v = glfwGetVideoMode(m);
-    glfwSetWindowMonitor(win, m, 0, 0, v->width, v->height, v->refreshRate);
-  }
-}
-
 static void key(GLFWwindow *win, int k, int scancode, int action, int mods) {
   (void)scancode;
   (void)mods;

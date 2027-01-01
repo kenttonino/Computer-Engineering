@@ -11,5 +11,6 @@ extern void polyline(const Point *p, int n);
 extern Point along(const Path *path, float f);
 extern void display(State state, Instruction program[], float WIDTH);
 extern void reshape(int w, int h, float WIDTH, float HEIGHT);
+extern void toggle_fullscreen(GLFWwindow *win);
 
 #endif

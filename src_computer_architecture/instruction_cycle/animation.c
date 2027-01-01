@@ -178,3 +178,13 @@ void reshape(int w, int h, float WIDTH, float HEIGHT) {
   glLoadIdentity();
   glLineWidth(fmaxf(1.0f, 2.0f * k));
 }
+
+void toggle_fullscreen(GLFWwindow *win) {
+  if (glfwGetWindowMonitor(win)) {
+    glfwSetWindowMonitor(win, NULL, 100, 100, 1280, 720, 0);
+  } else {
+    GLFWmonitor *m = glfwGetPrimaryMonitor();
+    const GLFWvidmode *v = glfwGetVideoMode(m);
+    glfwSetWindowMonitor(win, m, 0, 0, v->width, v->height, v->refreshRate);
+  }
+}
