@@ -2,6 +2,7 @@
 #include "./step.h"
 #include "./path.h"
 #include "./position.h"
+#include "./animation.h"
 
 /* Build the micro-steps of the instruction at PC, using current state. */
 State build_instruction(State state, Instruction program[]) {
@@ -113,5 +114,26 @@ State commit(State state, Instruction program[]) {
   }
 
   state = build_instruction(state, (Instruction *) program);
+  return state;
+}
+
+State update(State state, Instruction program[], float dt) {
+  static float hold;
+  if (state.paused || state.current_instruction_steps[state.step_current_index].instruction_cycle_phase == HALTED) {
+    return state;
+  }
+
+  state.step_progress += dt * state.playback_multiplier / 1.8f;
+  if (state.step_progress < 1.0f) {
+    return state;
+  }
+
+  state.step_progress = 1.0f;
+  hold += dt * state.playback_multiplier;
+  if (hold > 0.6f) {
+    hold = 0;
+    state = commit(state, (Instruction *)program);
+  }
+
   return state;
 }
