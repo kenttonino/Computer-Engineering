@@ -8,6 +8,8 @@
 #define WIDTH 1600.0f
 #define HEIGHT 900.0f
 
+// Global state management for this program.
+State state;
 // A fixed list of instructions that plays the role of instruction memory.
 static const Instruction program[] = {
   { OPERATION_LOAD, 0, 0, 0, "LOAD R0, [0]" },
@@ -17,9 +19,6 @@ static const Instruction program[] = {
   { OPERATION_OUTPUT, 2, 0, 0, "OUT R2" },
   { OPERATION_HALT, 0, 0, 0, "HALT" },
 };
-
-// Global state management for this program.
-State state;
 
 static void key(GLFWwindow *win, int k, int scancode, int action, int mods) {
   (void)scancode;

@@ -2,6 +2,7 @@
 #include "./step.h"
 #include "./path.h"
 #include "./position.h"
+#include "./animation.h"
 
 /* Build the micro-steps of the instruction at PC, using current state. */
 State build_instruction(State state, Instruction program[]) {
