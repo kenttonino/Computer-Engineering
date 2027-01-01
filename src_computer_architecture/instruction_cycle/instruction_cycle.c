@@ -2,7 +2,6 @@
 #include <stb/stb_easy_font.h>
 #include <stdio.h>
 #include <string.h>
-#include "./position.h"
 #include "./routine.h"
 #include "./animation.h"
 
@@ -22,82 +21,6 @@ static const Instruction program[] = {
 // Global state management for this program.
 State state;
 
-
-static void display(void) {
-  const Step *s = &state.current_instruction_steps[state.step_current_index];
-  InstructionCyclePhase instruction_cycle_phase = s->instruction_cycle_phase;
-  const Instruction *in = &program[s->machine_state_effect == INCREMENT_PROGRAM_COUNTER || instruction_cycle_phase == FETCH ? state.program_counter : state.program_counter - 1];
-  char buf[64];
-  static const char *names[] = {"FETCH", "DECODE", "EXECUTE", "STORE"};
-
-  glClear(GL_COLOR_BUFFER_BIT);
-
-  for (int i = 0; i < 4; i++) {
-    float x = 420 + i * 200.0f;
-    if (instruction_cycle_phase == (InstructionCyclePhase)i) glColor3f(1.0f, 0.75f, 0.2f); else glColor3f(0.35f, 0.35f, 0.35f);
-    quad(GL_LINE_LOOP, x, 830, 160, 45);
-    text(x + 80, 842, 20, 1, names[i]);
-  }
-
-  glColor3f(0.3f, 0.3f, 0.35f);
-  quad(GL_LINE_LOOP, 80, 110, 920, 640);
-  text(100, 720, 20, 0, "CPU");
-
-  box(130, 600, 270, 90, "Program Counter", instruction_cycle_phase == FETCH);
-  box(130, 420, 270, 90, "Instruction Register", instruction_cycle_phase == FETCH || instruction_cycle_phase == DECODE);
-  box(520, 420, 260, 90, "Control Unit", instruction_cycle_phase == DECODE);
-  box(130, 160, 270, 165, "Registers", instruction_cycle_phase == STORE && s->machine_state_effect == SET_REGISTER);
-  box(620, 170, 240, 160, "ALU", instruction_cycle_phase == EXECUTE && in->operation == OPERATION_ADD);
-  box(1150, 465, 370, 260, "Instruction Memory", instruction_cycle_phase == FETCH);
-  box(1150, 225, 370, 150, "Data Memory", s->machine_state_effect == SET_MEMORY || (in->operation == OPERATION_LOAD && instruction_cycle_phase >= EXECUTE));
-  box(1150, 60, 370, 115, "Output Device (screen)", s->machine_state_effect == SET_OUTPUT);
-
-  glColor3f(1, 1, 1);
-  snprintf(buf, sizeof buf, "%d", state.program_counter);
-  text(265, 630, 30, 1, buf);
-  text(265, 455, 22, 1, state.instruction_register[0] ? state.instruction_register : "----");
-  if (instruction_cycle_phase == DECODE || instruction_cycle_phase == EXECUTE || instruction_cycle_phase == STORE) {
-    static const char *ops[] = {"op: LOAD", "op: ADD", "op: STORE", "op: OUT", "op: HALT"};
-    text(650, 455, 22, 1, ops[in->operation]);
-  }
-  for (int i = 0; i < 4; i++) {
-    snprintf(buf, sizeof buf, "R%d = %d", i, state.registers[i]);
-    text(200, register_y(i) - 9, 20, 0, buf);
-    snprintf(buf, sizeof buf, "[%d]  %d", i, state.data_memory[i]);
-    text(1180, data_memory_y(i) - 9, 20, 0, buf);
-  }
-  text(740, 240, 40, 1, "+");
-  for (int i = 0; i < 6; i++) {
-    if (&program[i] == in) glColor3f(1.0f, 0.75f, 0.2f); else glColor3f(0.8f, 0.8f, 0.8f);
-    snprintf(buf, sizeof buf, "%d:  %s", i, program[i].text);
-    text(1170, instruction_memory_y(i) - 9, 19, 0, buf);
-  }
-  if (state.has_output) {
-    glColor3f(0.4f, 1.0f, 0.5f);
-    snprintf(buf, sizeof buf, "%d", state.output_device_value);
-    text(1335, 95, 46, 1, buf);
-  }
-
-  /* data in flight */
-  float f = state.step_progress * state.step_progress * (3 - 2 * state.step_progress); /* smoothstep */
-  for (int i = 0; i < s->path_count; i++) {
-    const Path *path = &s->path[i];
-    glColor3f(0.2f, 0.5f, 0.7f);
-    polyline(path->point, path->count);
-    Point q = along(path, f);
-    float w = text_width(path->label, 18) + 20;
-    glColor3f(1.0f, 0.75f, 0.2f);
-    quad(GL_QUADS, q.x - w/2, q.y - 16, w, 32);
-    glColor3f(0, 0, 0);
-    text(q.x, q.y - 9, 18, 1, path->label);
-  }
-
-  glColor3f(0.9f, 0.9f, 0.9f);
-  text(WIDTH / 2, 60 + 8, 20, 1, s->caption);
-  glColor3f(0.45f, 0.45f, 0.45f);
-  text(WIDTH / 2, 18, 15, 1,
-       "SPACE pause   N next step   +/- speed   R reset   F fullscreen   Q quit");
-}
 
 /* keep the 16:9 scene undistorted on any screen */
 static void reshape(int w, int h) {
@@ -203,7 +126,7 @@ void instruction_cycle(void) {
     int w, h;
     glfwGetFramebufferSize(win, &w, &h);
     reshape(w, h);
-    display();
+    display(state, (Instruction *)program, WIDTH);
     glfwSwapBuffers(win);
     glfwPollEvents();
   }
