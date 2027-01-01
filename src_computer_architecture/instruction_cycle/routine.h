@@ -5,5 +5,6 @@
 extern State build_instruction(State state, Instruction program[]);
 extern State reset(State state, Instruction program[]);
 extern State commit(State state, Instruction program[]);
+extern State update(State state, Instruction program[], float dt);
 
 #endif

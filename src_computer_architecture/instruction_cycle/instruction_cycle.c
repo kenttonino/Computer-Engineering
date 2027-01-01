@@ -21,25 +21,6 @@ static const Instruction program[] = {
 // Global state management for this program.
 State state;
 
-static void update(float dt) {
-  static float hold;
-  if (state.paused || state.current_instruction_steps[state.step_current_index].instruction_cycle_phase == HALTED) {
-    return;
-  }
-
-  state.step_progress += dt * state.playback_multiplier / 1.8f;
-  if (state.step_progress < 1.0f) {
-    return;
-  }
-
-  state.step_progress = 1.0f;
-  hold += dt * state.playback_multiplier;
-  if (hold > 0.6f) {
-    hold = 0;
-    state = commit(state, (Instruction *)program);
-  }
-}
-
 static void toggle_fullscreen(GLFWwindow *win) {
   if (glfwGetWindowMonitor(win)) {
     glfwSetWindowMonitor(win, NULL, 100, 100, 1280, 720, 0);
@@ -107,7 +88,7 @@ void instruction_cycle(void) {
   double last = glfwGetTime();
   while (!glfwWindowShouldClose(win)) {
     double now = glfwGetTime();
-    update((float)(now - last));
+    state = update(state, (Instruction *)program, (float)(now - last));
     last = now;
     int w, h;
     glfwGetFramebufferSize(win, &w, &h);
