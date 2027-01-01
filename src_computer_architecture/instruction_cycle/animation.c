@@ -96,12 +96,15 @@ void display(State state, Instruction program[], float WIDTH) {
 
   char buf[64];
   static const char *names[] = {"FETCH", "DECODE", "EXECUTE", "STORE"};
-
   glClear(GL_COLOR_BUFFER_BIT);
-
   for (int i = 0; i < 4; i++) {
     float x = 420 + i * 200.0f;
-    if (instruction_cycle_phase == (InstructionCyclePhase)i) glColor3f(1.0f, 0.75f, 0.2f); else glColor3f(0.35f, 0.35f, 0.35f);
+    if (instruction_cycle_phase == (InstructionCyclePhase)i) {
+      glColor3f(1.0f, 0.75f, 0.2f);
+    } else {
+      glColor3f(0.35f, 0.35f, 0.35f);
+    }
+
     quad(GL_LINE_LOOP, x, 830, 160, 45);
     text(x + 80, 842, 20, 1, names[i]);
   }
@@ -145,8 +148,7 @@ void display(State state, Instruction program[], float WIDTH) {
     text(1335, 95, 46, 1, buf);
   }
 
-  /* data in flight */
-  float f = state.step_progress * state.step_progress * (3 - 2 * state.step_progress); /* smoothstep */
+  float f = state.step_progress * state.step_progress * (3 - 2 * state.step_progress);
   for (int i = 0; i < s->path_count; i++) {
     const Path *path = &s->path[i];
     glColor3f(0.2f, 0.5f, 0.7f);
@@ -162,6 +164,5 @@ void display(State state, Instruction program[], float WIDTH) {
   glColor3f(0.9f, 0.9f, 0.9f);
   text(WIDTH / 2, 60 + 8, 20, 1, s->caption);
   glColor3f(0.45f, 0.45f, 0.45f);
-  text(WIDTH / 2, 18, 15, 1,
-       "SPACE pause   N next step   +/- speed   R reset   F fullscreen   Q quit");
+  text(WIDTH / 2, 18, 15, 1, "SPACE pause   N next step   +/- speed   R reset   F fullscreen   Q quit");
 }
