@@ -166,3 +166,15 @@ void display(State state, Instruction program[], float WIDTH) {
   glColor3f(0.45f, 0.45f, 0.45f);
   text(WIDTH / 2, 18, 15, 1, "SPACE pause   N next step   +/- speed   R reset   F fullscreen   Q quit");
 }
+
+void reshape(int w, int h, float WIDTH, float HEIGHT) {
+  float k = fminf(w / WIDTH, h / HEIGHT);
+  int vw = (int)(WIDTH * k), vh = (int)(HEIGHT * k);
+  glViewport((w - vw) / 2, (h - vh) / 2, vw, vh);
+  glMatrixMode(GL_PROJECTION);
+  glLoadIdentity();
+  glOrtho(0, WIDTH, 0, HEIGHT, -1, 1);
+  glMatrixMode(GL_MODELVIEW);
+  glLoadIdentity();
+  glLineWidth(fmaxf(1.0f, 2.0f * k));
+}

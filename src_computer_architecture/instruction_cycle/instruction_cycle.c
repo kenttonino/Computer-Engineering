@@ -21,20 +21,6 @@ static const Instruction program[] = {
 // Global state management for this program.
 State state;
 
-
-/* keep the 16:9 scene undistorted on any screen */
-static void reshape(int w, int h) {
-  float k = fminf(w / WIDTH, h / HEIGHT);
-  int vw = (int)(WIDTH * k), vh = (int)(HEIGHT * k);
-  glViewport((w - vw) / 2, (h - vh) / 2, vw, vh);
-  glMatrixMode(GL_PROJECTION);
-  glLoadIdentity();
-  glOrtho(0, WIDTH, 0, HEIGHT, -1, 1);
-  glMatrixMode(GL_MODELVIEW);
-  glLoadIdentity();
-  glLineWidth(fmaxf(1.0f, 2.0f * k));
-}
-
 static void update(float dt) {
   static float hold;
   if (state.paused || state.current_instruction_steps[state.step_current_index].instruction_cycle_phase == HALTED) {
@@ -125,7 +111,7 @@ void instruction_cycle(void) {
     last = now;
     int w, h;
     glfwGetFramebufferSize(win, &w, &h);
-    reshape(w, h);
+    reshape(w, h, WIDTH, HEIGHT);
     display(state, (Instruction *)program, WIDTH);
     glfwSwapBuffers(win);
     glfwPollEvents();

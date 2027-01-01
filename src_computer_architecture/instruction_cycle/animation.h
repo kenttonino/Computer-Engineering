@@ -10,5 +10,6 @@ extern void box(float x, float y, float w, float h, const char *title, int on);
 extern void polyline(const Point *p, int n);
 extern Point along(const Path *path, float f);
 extern void display(State state, Instruction program[], float WIDTH);
+extern void reshape(int w, int h, float WIDTH, float HEIGHT);
 
 #endif
