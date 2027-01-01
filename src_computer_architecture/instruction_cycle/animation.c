@@ -33,3 +33,20 @@ void quad(GLenum mode, float x, float y, float w, float h) {
   glVertex2f(x, y+h);
   glEnd();
 }
+
+void box(float x, float y, float w, float h, const char *title, int on) {
+  if (on) {
+    glColor3f(0.10f, 0.20f, 0.30f);
+  } else {
+    glColor3f(0.04f, 0.04f, 0.06f);
+  }
+  quad(GL_QUADS, x, y, w, h);
+  if (on) {
+    glColor3f(0.3f, 0.8f, 1.0f);
+  } else {
+    glColor3f(0.45f, 0.45f, 0.5f);
+  }
+
+  quad(GL_LINE_LOOP, x, y, w, h);
+  text(x + w/2, y + h + 8, 15, 1, title);
+}

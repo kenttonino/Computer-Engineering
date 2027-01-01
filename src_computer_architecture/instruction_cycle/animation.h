@@ -5,5 +5,6 @@
 extern float text_width(const char *s, float h);
 extern void text(float x, float y, float h, int centered, const char *s);
 extern void quad(GLenum mode, float x, float y, float w, float h);
+extern void box(float x, float y, float w, float h, const char *title, int on);
 
 #endif
